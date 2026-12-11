@@ -1,0 +1,40 @@
+"""Shared matplotlib drawing for the app and the experiments."""
+
+from __future__ import annotations
+
+from typing import Callable
+
+from .model import State
+
+C_S, C_FELT, C_GATE, C_SLEEP, C_CAF = "#5b4fa3", "#2a9fd6", "#9a9a9a", "#e9e4f7", "#e0a020"
+
+
+def plot_states(ax, states: list[State], x: Callable[[float], object] = lambda t: t, *,
+                predicted: bool = False, legend: bool = True, doses=None) -> None:
+    ts = [x(s.t) for s in states]
+    ls = "--" if predicted else "-"
+    # shade sleep
+    start = None
+    for s in states + [None]:
+        if s is not None and not s.awake and start is None:
+            start = s.t
+        elif (s is None or s.awake) and start is not None:
+            end = (s or states[-1]).t
+            ax.axvspan(x(start), x(end), color=C_SLEEP, lw=0, zorder=0)
+            start = None
+    ax.plot(ts, [s.upper for s in states], ls, color=C_GATE, lw=1, label="H: sleep gate")
+    ax.plot(ts, [s.lower for s in states], ls, color=C_GATE, lw=1, alpha=.6, label="L: wake gate")
+    ax.plot(ts, [s.s for s in states], ls, color=C_S, lw=2, label="Process S (true pressure)")
+    if any(s.hidden > 1e-3 for s in states):
+        ax.fill_between(ts, [s.s_felt for s in states], [s.s for s in states],
+                        color=C_CAF, alpha=.35, lw=0, label="hidden by caffeine")
+        ax.plot(ts, [s.s_felt for s in states], ls, color=C_FELT, lw=1.6, label="felt pressure")
+    for d in doses or []:
+        if states[0].t <= d.t <= states[-1].t:
+            ax.axvline(x(d.t), color=C_CAF, lw=1, alpha=.8)
+    ax.set_ylim(0, 1.05)
+    ax.set_ylabel("sleep pressure (a.u.)")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    if legend:
+        ax.legend(loc="upper left", fontsize=8, frameon=False, ncol=2)

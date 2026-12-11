@@ -1,0 +1,15 @@
+[project]
+name = "somnowl"
+version = "0.1.0"
+description = "Desktop owl driven by the two-process model of sleep regulation and caffeine pharmacology"
+requires-python = ">=3.12"
+readme = "README.md"
+dependencies = ["PySide6>=6.7", "matplotlib>=3.8"]
+
+[project.scripts]
+somnowl = "somnowl.pet.app:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
