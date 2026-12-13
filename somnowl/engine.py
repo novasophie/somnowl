@@ -40,13 +40,19 @@ def read(log: Log, now: datetime | None = None) -> Reading:
 
     return Reading(now, st, to_dt(gate.t) if gate else None,
                    to_dt(clear.t) if clear else None,
-                   _message(st, to_dt(gate.t) if gate else None, to_dt(clear.t) if clear else None))
+                   _message(st, to_dt(gate.t) if gate else None, to_dt(clear.t) if clear else None,
+                            empty=not log.drinks and not log.sleeps))
 
 
-def _message(st: State, gate: datetime | None, clear: datetime | None) -> str:
+EMPTY = "Nothing logged yet. Right-click me when you have a coffee."
+
+
+def _message(st: State, gate: datetime | None, clear: datetime | None, empty: bool = False) -> str:
     if not st.awake:
         return "zzz… clearing adenosine"
     d = st.drowsiness
+    if empty and d < 0.75:  # late at night "go to bed" beats the onboarding hint
+        return EMPTY
     if d >= 1.0 and st.hidden > 0.05:
         return f"You're past your sleep gate, and caffeine is hiding {st.hidden:.2f} more pressure. Bed."
     if d >= 1.0:

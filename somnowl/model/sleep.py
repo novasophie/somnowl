@@ -18,7 +18,11 @@ See docs/SCIENCE.md.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+
+# Five-harmonic "skewed" Process C used in two-process alertness models (amplitudes
+# a1..a5 as reported e.g. in Sleep 2025 48(11):zsaf149); see docs/SCIENCE.md.
+SKEWED_HARMONICS = (0.97, 0.22, 0.07, 0.03, 0.001)
 
 
 @dataclass(frozen=True)
@@ -33,16 +37,24 @@ class SleepParams:
     # sleeping 23:00-07:00 every day is a stable cycle of the model.
     h0: float = 0.624
     l0: float = 0.197
+    # Optional skewed Process C (sum of 5 harmonics). Off by default so the
+    # published figures and the Drake calibration stay exactly as they were.
+    skewed: bool = False
+    # Sleep inertia time constant (h): self-rated alertness recovered with
+    # tau ~0.45 h after waking (Achermann et al. 1995); Jewett et al. 1999 found 0.67 h.
+    inertia_tau: float = 0.45
 
     def shifted(self, hours: float) -> "SleepParams":
         """Same person, chronotype shifted later (+) or earlier (-) by `hours`."""
-        return SleepParams(self.tau_rise, self.tau_decay, self.amplitude,
-                           self.phase + hours, self.h0, self.l0)
+        return replace(self, phase=self.phase + hours)
 
 
 def circadian(t_hours: float, p: SleepParams) -> float:
-    """Process C in [-1, 1]. `t_hours` is hours since any midnight."""
-    return math.sin(2 * math.pi * (t_hours - p.phase) / 24.0)
+    """Process C in about [-1, 1] (either form). `t_hours` is hours since any midnight."""
+    x = 2 * math.pi * (t_hours - p.phase) / 24.0
+    if p.skewed:
+        return sum(a * math.sin(k * x) for k, a in enumerate(SKEWED_HARMONICS, 1))
+    return math.sin(x)
 
 
 def upper_threshold(t_hours: float, p: SleepParams) -> float:
@@ -60,6 +72,17 @@ def step_s(s: float, dt_hours: float, awake: bool, p: SleepParams) -> float:
     if awake:
         return 1.0 - (1.0 - s) * math.exp(-dt_hours / p.tau_rise)
     return s * math.exp(-dt_hours / p.tau_decay)
+
+
+def inertia(hours_awake: float | None, p: SleepParams) -> float:
+    """Sleep inertia, 1 at the moment of waking, decaying exponentially to 0.
+
+    A relative index (fraction of the initial grogginess left), not a measured
+    quantity. None (wake time unknown) means long awake -> 0.
+    """
+    if hours_awake is None or hours_awake < 0:
+        return 0.0
+    return math.exp(-hours_awake / p.inertia_tau)
 
 
 def steady_state(wake_hours: float, sleep_hours: float, p: SleepParams) -> tuple[float, float]:
@@ -83,4 +106,4 @@ def calibrate(bedtime: float = 23.0, wake_time: float = 7.0,
     s_wake, s_onset = steady_state(24 - sleep_h, sleep_h, p)
     h0 = s_onset - p.amplitude * circadian(bedtime, p)
     l0 = s_wake - p.amplitude * circadian(wake_time, p)
-    return SleepParams(p.tau_rise, p.tau_decay, p.amplitude, p.phase, h0, l0)
+    return replace(p, h0=h0, l0=l0)

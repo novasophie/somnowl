@@ -49,7 +49,7 @@ C(t) = F·D·k_a / (V·(k_a − k_e)) · (e^(−k_e·t) − e^(−k_a·t)), with
 |---|---|---|
 | t½ | 5 h (adjustable 1.5–12 h) | mean ≈5 h, range ≈1.5–9.5 h (IOM 2001, *Caffeine for the Sustainment of Mental Task Performance*) |
 | k_a | 4.94 h⁻¹ | PBPK model, Sasaki et al. 2021 → peak ≈45 min, inside the reported 15–120 min |
-| V | 0.6 L/kg × body mass | typical volume of distribution |
+| V | 0.6 L/kg × body mass | measured V_ss 0.63–0.72 L/kg (Lelo et al. 1986); IOM 2001 gives 0.7 L/kg. 0.6 sits slightly low, so modelled concentrations run ≈5–20 % high |
 | F | 1 | oral caffeine is essentially fully absorbed |
 
 Check: 100 mg in a 60 kg person peaks at ≈2.6 mg/L (≈13 µM).
@@ -63,6 +63,16 @@ this as:
 occupancy = c / (c + K_i) &nbsp;&nbsp; (c in µM, K_i = 20 µM)
 
 S_felt = S · (1 − E_max · occupancy)
+
+**Where K_i = 20 µM comes from.** Caffeine binds all four adenosine receptor
+subtypes with micromolar affinity. The IUPHAR receptor-classification review
+(Fredholm et al. 2011, *Pharmacol Rev* 63:1–34, Table 4, "Adenosine receptor
+affinities of antagonists") lists K_i values for caffeine at **human** receptors
+between ≈9.6 µM and ≈45 µM, depending on subtype and study. Rat values run
+higher, up to >100 µM. One effective K_i of 20 µM sits inside the human range.
+It is a single stand-in for several subtypes, not a measured value for any one
+of them. (We could not open the older Fredholm et al. 1999 review, *Pharmacol
+Rev* 51:83, to check its table, so it is not cited for this number.)
 
 * **Process S itself is untouched.** The true pressure keeps building, and
   the gap S − S_felt (the owl's amber halo) is the "hidden" pressure that
@@ -88,16 +98,93 @@ more sleep is lost (90 / 74 / 59 min for 0 / 3 / 6 h; figure 3).
    next day starts with much higher pressure than after a normal night, and
    it takes another full night to recover.
 
-## 5. Limitations (honest list)
+## 5. Extensions: naps, sleep inertia, tolerance, skewed C, personal schedule
+
+Everything in this section is either a direct consequence of the equations
+above (naps) or **optional and off by default**. Figures 1–4 and the Drake
+calibration don't change (tested).
+
+**Naps.** A nap is just a short sleep entry in the log. While it lasts, S
+decays with the same τ_d = 4.2 h, so a 20-min nap keeps e^(−(1/3)/4.2) ≈ 92 %
+of the pressure. At 14:00 on a normal day (S ≈ 0.38) that is a drop of ≈0.03:
+a dent, not a night. The gates H and L depend only on clock time, so a nap
+doesn't shift them. Sleeps shorter than 2 h (`store.NAP_MAX_H`, our own
+convention) are ignored when the usual schedule is suggested (see below).
+
+**Sleep inertia.** Grogginess right after waking, kept as a separate
+`State.inertia` field that **does not change S, S_felt or drowsiness**, so it
+never moves the sleep/wake gates. The engine and owl don't use it yet; it is
+only exposed so the UI can show it later:
+
+inertia(t) = e^(−(t − t_wake)/τ_i), with τ_i = 0.45 h
+
+This is a relative index: 1 at waking, 1/e after τ_i. It is not a measured
+quantity. Achermann et al. (1995) found self-rated alertness recovered
+exponentially with τ ≈ 0.45 h after both night-time and daytime sleep (reaction
+time ≈ 0.3 h). Jewett et al. (1999) found slower recovery after 8 h of sleep
+(τ = 0.67 h for subjective alertness, 1.17 h for cognitive performance; 2–4 h to
+reach the asymptote). We use the Achermann value. It's adjustable as
+`SleepParams.inertia_tau`. The amplitude is the same after a nap as after a
+night, which is a simplification.
+
+**Caffeine tolerance (setting `caffeine_tolerance`, default 0).** The fraction
+of caffeine's effect lost by a habitual user: E_max,eff = E_max · (1 − tolerance).
+Tolerance is real but only partial, and **no study gives a single number** we
+could fit:
+* Bonnet & Arand (1992) gave caffeine for a week and saw only "some adaptation"
+  of its effects on sleep efficiency and daytime sleep latency.
+* Weibel et al. (2021) gave regular consumers (~450 mg/day) daytime caffeine.
+  Polysomnographic total sleep, latency and architecture did not differ from
+  placebo or withdrawal. That is a null result, not an effect size.
+* Drake et al. (2013), our calibration study, recruited light-to-moderate users
+  (mean baseline 115 ± 169 mg/day; > 5 drinks/day excluded). So E_max = 0.32
+  describes light users, and heavier users would plausibly sit lower.
+
+The Settings field "Habitual caffeine use" is therefore a "what if" (0–0.9). For example, tolerance 0.5 turns
+the Drake scenario's 59 min sleep loss into 29 min. S itself is never changed.
+
+**Skewed circadian process (setting `skewed_circadian`, default off).**
+Daan et al. (1984) used a skewed rather than a pure sine for Process C.
+Somnowl offers the five-harmonic skewed form used in two-process alertness
+models:
+
+C(t) = Σ_{k=1..5} a_k · sin(k · 2π(t − φ)/24), a = (0.97, 0.22, 0.07, 0.03, 0.001)
+
+We verified these coefficients only in secondary sources (alertness-prediction
+papers building on the two-process model, e.g. *Sleep* 2025 48(11):zsaf149).
+We could not check them in Daan et al. (1984) itself. With the option on,
+`calibrate()` re-solves H₀/L₀ (0.624/0.213 for 23:00–07:00), so the usual
+schedule is still a stable cycle (tested). The default stays the pure
+sinusoid, so all published numbers above are unchanged. E_max was fitted with
+the sinusoid and is not refitted, so with the skewed form on the Drake scenario
+gives ≈51 min of sleep loss instead of 59.
+
+**Personal schedule suggestion (`Log.suggest_schedule()`).** With ≥3 logged
+main nights (≥2 h, finished), it suggests the median bedtime and wake time of
+the last 14. The "Use my logged schedule" button in Settings fills them in;
+nothing changes until the user saves. It does **not** infer a
+caffeine half-life from sleep onset. We decided this isn't well-founded. A
+logged "going to sleep" is a lights-out time chosen by the user, not a
+measured sleep onset. The thresholds H₀/L₀ are calibrated from those same
+bedtimes. Habit, light and stress move bedtime far more than a 5 h vs 7 h
+half-life would. A few nights can't separate these, so a half-life
+suggestion would be noise dressed up as science.
+
+## 6. Limitations (honest list)
 
 * Process S is an abstract quantity (0–1), not a measured adenosine concentration.
-* No caffeine **tolerance** or receptor up-regulation in habitual users.
+* Caffeine **tolerance** is only an optional user-set scaling of E_max
+  (no published dose–tolerance curve); receptor up-regulation is not modelled.
 * A single receptor-binding curve stands in for A1/A2A subtypes, and adenosine
   competition is ignored.
-* E_max is fitted to one study (n = 12).
-* The circadian process is a pure sinusoid. Daan et al. used a skewed one.
-  Light exposure and phase shifts aren't modelled.
-* No sleep inertia, naps, or sleep stages (REM/NREM).
+* E_max is fitted to one study (n = 12) of light-to-moderate caffeine users.
+* The circadian process is a pure sinusoid by default (an optional skewed form
+  exists, coefficients from secondary sources). Light exposure and phase
+  shifts aren't modelled.
+* Sleep inertia is a unitless index with one time constant and the same size
+  after naps and nights; it doesn't feed into drowsiness or the gates.
+* No sleep stages (REM/NREM); a nap is treated like any other sleep.
+* Caffeine half-life is not inferred from the log (see section 5).
 * Average adult parameters. Adolescents tend to have a later circadian phase,
   which you can approximate by setting a later usual bedtime.
 * Somnowl is an educational tool, **not a medical device**.
@@ -111,8 +198,15 @@ more sleep is lost (90 / 74 / 59 min for 0 / 3 / 6 h; figure 3).
 * Institute of Medicine (2001). *Caffeine for the Sustainment of Mental Task Performance.* https://www.ncbi.nlm.nih.gov/books/NBK223808/
 * Sasaki S et al. (2021). PBPK models of caffeine and paraxanthine. *J Pharm Health Care Sci* 7. https://jphcs.biomedcentral.com/articles/10.1186/s40780-021-00220-z
 * Drake C, Roehrs T, Shambroom J, Roth T (2013). Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. *J Clin Sleep Med* 9(11):1195–1200. https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807
+* Lelo A, Birkett DJ, Robson RA, Miners JO (1986). Comparative pharmacokinetics of caffeine and its primary demethylated metabolites paraxanthine, theobromine and theophylline in man. *Br J Clin Pharmacol* 22(2):177–182. https://pubmed.ncbi.nlm.nih.gov/3756065/
 * EFSA NDA Panel (2015). Scientific opinion on the safety of caffeine. *EFSA Journal* 13(5):4102.
+* Fredholm BB, IJzerman AP, Jacobson KA, Linden J, Müller CE (2011). International Union of Basic and Clinical Pharmacology. LXXXI. Nomenclature and classification of adenosine receptors: an update. *Pharmacol Rev* 63(1):1–34. https://pmc.ncbi.nlm.nih.gov/articles/PMC3061413/
+* Achermann P, Werth E, Dijk DJ, Borbély AA (1995). Time course of sleep inertia after nighttime and daytime sleep episodes. *Arch Ital Biol* 134(1):109–119.
+* Jewett ME, Wyatt JK, Ritz-De Cecco A, Khalsa SB, Dijk DJ, Czeisler CA (1999). Time course of sleep inertia dissipation in human performance and alertness. *J Sleep Res* 8(1):1–8. https://pubmed.ncbi.nlm.nih.gov/10188130/
+* Bonnet MH, Arand DL (1992). Caffeine use as a model of acute and chronic insomnia. *Sleep* 15(6).
+* Weibel J et al. (2021). The impact of daily caffeine intake on nighttime sleep in young adult men. *Sci Rep* 11. https://doi.org/10.1038/s41598-021-84088-x
+* Skewed Process C coefficients as reported in: Personalized alertness prediction using video-based ocular and facial features (2025). *Sleep* 48(11):zsaf149. https://academic.oup.com/sleep/article/48/11/zsaf149/8155575 (secondary source; not checked against the original)
 
-> TODO before submitting: check the K_i value and the 0.6 L/kg volume against
-> a primary source (e.g. Fredholm et al. 1999, *Pharmacol Rev* 51:83) and add
-> the citation here.
+> K_i check done (Fredholm et al. 2011, Table 4; values read from the full text,
+> per-subtype column assignment not verified). The volume of distribution is
+> sourced above.

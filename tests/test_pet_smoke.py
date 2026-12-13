@@ -1,0 +1,88 @@
+"""Construct and render the Qt pieces offscreen, so a broken widget fails CI, not the demo."""
+import os
+from datetime import datetime, timedelta
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+from PySide6.QtCore import QTime
+from PySide6.QtWidgets import QApplication, QMessageBox
+
+from somnowl.pet.app import PetWindow
+from somnowl.pet.settings import SettingsDialog
+from somnowl.store import Log, Settings
+
+app = QApplication.instance() or QApplication([])
+
+
+def test_window_renders_awake_asleep_and_hopping(monkeypatch):
+    monkeypatch.setattr("somnowl.pet.owl.animations_enabled", lambda: True)  # hop is off under reduced motion
+    log = Log()
+    log.go_to_sleep(datetime.now() - timedelta(hours=1))
+    win = PetWindow(log)
+    win.owl.hop()
+    for _ in range(4):
+        win.owl._animate()
+    assert win.owl._hop_offset() > 0
+    assert not win.grab().isNull()
+    log.wake_up()
+    win.refresh()
+    assert not win.grab().isNull()
+
+
+def test_offscreen_saved_position_falls_back_to_a_screen():
+    log = Log(settings=Settings(window_pos=[99999, 99999]))
+    win = PetWindow(log)
+    assert win.screen().availableGeometry().contains(win.geometry().center())
+
+
+def test_settings_dialog_validates_and_applies(monkeypatch):
+    warned = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a: warned.append(a))
+    s = Settings()
+    d = SettingsDialog(s)
+    assert not d.grab().isNull()
+    d.bed.setTime(QTime(23, 0))
+    d.wake.setTime(QTime(0, 30))  # 1.5 h of sleep: rejected, settings untouched
+    d.accept()
+    assert warned and s.usual_wake == 7.0
+    d.bed.setTime(QTime(0, 30))
+    d.wake.setTime(QTime(8, 30))
+    d.nudge_on.setChecked(False)
+    d.accept()
+    assert (s.usual_bedtime, s.usual_wake, s.nudge_enabled) == (0.5, 8.5, False)
+
+
+def test_settings_dialog_opens_centred_on_the_owls_screen():
+    win = PetWindow(Log())
+    d = SettingsDialog(Settings(), win)
+    d.show()
+    centre = win.screen().availableGeometry().center()
+    assert (d.frameGeometry().center() - centre).manhattanLength() <= 4  # integer rounding
+    d.close()
+
+
+def test_owl_size_resizes_window_keeping_bottom_right(monkeypatch):
+    monkeypatch.setattr(Log, "save", lambda self, path=None: None)  # don't touch the real log
+    log = Log()
+    win = PetWindow(log)
+    small, br = win.owl.size(), win.geometry().bottomRight()
+    win._set_owl_scale(2)
+    assert log.settings.owl_scale == 2 and win.owl.sprite == 2 * 128
+    assert win.size() == win.owl.size() and win.geometry().bottomRight() == br
+    log.settings.owl_scale = 3  # as the Settings dialog does; applied on the next refresh
+    win.refresh()
+    assert win.owl.scale == 3 and not win.grab().isNull()
+
+
+def test_owl_transition_frames_play_then_settle():
+    log = Log()
+    win = PetWindow(log)
+    owl = win.owl
+    owl._mood, owl._transition = "sleepy", []
+    log.go_to_sleep(datetime.now() - timedelta(minutes=5))
+    win.refresh()
+    assert [m for m, _ in owl._transition] == ["sleepy", "blink"]
+    for _ in range(8):  # 2 × 150 ms at 40 ms ticks
+        owl._animate()
+    assert owl._transition == [] and owl._mood == "asleep"

@@ -13,8 +13,9 @@ blocked as a simple binding curve
 
 and the sleep pressure you *feel* as S_felt = S * (1 - emax * occupancy).
 
-This is a deliberate simplification (it ignores adenosine competition,
-tolerance and receptor up-regulation). See docs/SCIENCE.md.
+This is a deliberate simplification (it ignores adenosine competition and
+receptor up-regulation; tolerance is only an optional scaling of emax).
+See docs/SCIENCE.md.
 """
 
 from __future__ import annotations
@@ -32,11 +33,20 @@ class CaffeineParams:
     vd_per_kg: float = 0.6  # L/kg volume of distribution
     body_mass: float = 60.0  # kg
     bioavailability: float = 1.0  # oral caffeine is ~fully absorbed
-    ki_um: float = 20.0  # µM, effective receptor affinity (approximate)
+    # µM, one effective affinity standing in for all subtypes; published human
+    # caffeine K_i values span ~10-45 µM (Fredholm et al. 2011, Pharmacol Rev 63:1, Table 4)
+    ki_um: float = 20.0
     # Max fraction of sleep pressure caffeine can mask. Fitted (see
     # fit_emax.py) so that 400 mg taken 6 h before bedtime cuts total sleep
     # by ~1 h, as measured by Drake et al. (2013).
     emax: float = 0.32
+    # Optional tolerance in habitual users: fraction of emax lost (0 = none,
+    # the Drake-calibrated default). No study gives a single value; see SCIENCE.md.
+    tolerance: float = 0.0
+
+    @property
+    def emax_effective(self) -> float:
+        return self.emax * (1.0 - self.tolerance)
 
     @property
     def ke(self) -> float:

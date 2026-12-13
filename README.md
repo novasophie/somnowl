@@ -1,57 +1,258 @@
-# 🦉 Somnowl
+# Somnowl
 
 **A desktop owl that runs a real model of your sleep pressure, and knows when caffeine is lying to you.**
 
-Somnowl sits in the corner of your screen. Every drink you log and every
-night you sleep feeds a computational neuroscience model:
+Built for **NeuroQuest 2026: Exploring the Science of the Mind.**
 
-* **Borbély's two-process model**: adenosine-linked sleep pressure
-  (Process S) builds while you're awake and drains while you sleep, gated by
-  your circadian rhythm (Process C).
-* **Caffeine pharmacokinetics**: absorption and a ~5 h half-life.
-* **Adenosine receptor blockade**: caffeine *hides* sleep pressure instead
-  of removing it. The owl glows amber with the pressure that's waiting for you.
+![The owl's six moods](docs/figures/demo/owl_moods.gif)
 
-Its eyelids droop with your real (modelled) drowsiness. At 3 AM it puts up a
-full-screen "go to bed" card that you can snooze, but only after 10 seconds.
+Somnowl is a small pixel-art owl that sits in the corner of your screen. You tell it when you
+drink something with caffeine and when you go to sleep or wake up. It feeds that log into a
+computational model of sleep regulation and shows you, minute by minute, how much sleep
+pressure your brain is carrying. It also shows how much of that pressure caffeine is
+currently hiding from you.
 
-Built for **NeuroQuest 2026: Exploring the Science of the Mind**.
-Full equations, parameters, calibration and limitations: [`docs/SCIENCE.md`](docs/SCIENCE.md).
+| The owl | Your curves | The late-night nudge |
+|---|---|---|
+| ![pet](docs/figures/demo/pet.png) | ![curves](docs/figures/demo/curves.png) | ![nudge](docs/figures/demo/nudge.png) |
+
+---
+
+## The neuroscience in one minute
+
+While you are awake, **adenosine** builds up in the brain. It binds to A1 and A2A
+adenosine receptors and makes you feel sleepy. Sleep clears it again. On top of that, a
+roughly 24-hour **circadian rhythm** decides when the brain is willing to fall asleep or
+wake up.
+
+Somnowl models this with three pieces:
+
+1. **Borbély's two-process model (1982).** Process S, the homeostatic sleep pressure,
+   rises while you are awake and falls while you sleep. Two circadian thresholds
+   (Process C) form a "sleep gate" and a "wake gate". You fall asleep when S reaches the
+   upper gate and wake up when it drops to the lower one.
+2. **Caffeine pharmacokinetics.** A one-compartment model with first-order absorption and
+   elimination. The half-life is about 5 h by default and is adjustable, because it ranges
+   from roughly 1.5 to 9.5 h between people.
+3. **Adenosine receptor blockade.** Caffeine is a competitive antagonist at adenosine
+   receptors. The model converts the caffeine concentration into receptor occupancy
+   (K_i ≈ 20 µM, from the human range in Fredholm et al. 2011) and lowers *felt*
+   pressure by that amount. **True pressure is left alone.** The gap between the two is
+   the "hidden" pressure. The owl shows it as an amber glow, and it comes back once the
+   caffeine wears off.
+
+The one free parameter, caffeine's maximum effect (E_max = 0.32), is **fitted to a
+real experiment**. Drake et al. (2013) gave 400 mg of caffeine 0, 3 or 6 hours before
+bedtime and measured sleep with polysomnography. Without being fitted to it, the model
+also reproduces the study's direction: the closer to bedtime, the more sleep is lost
+(90 / 74 / 59 min).
+
+Full equations, every parameter with its source, validation and an honest list of
+limitations are in **[`docs/SCIENCE.md`](docs/SCIENCE.md)**.
+
+---
+
+## Install
+
+### Option A: the standalone app (Windows, no Python needed)
+
+Build `Somnowl.exe` once (see [Build the .exe](#build-the-exe)) and double-click it. The owl
+appears in the bottom-right corner, and a 3-step welcome asks for your usual bedtime and
+wake time.
+
+### Option B: from source (Windows, macOS, Linux)
+
+You need **Python 3.13**.
+
+```bash
+git clone https://github.com/novasophie/somnowl.git
+cd somnowl
+python -m venv .venv
+# Windows:   .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m somnowl
+```
+
+Run the tests, including the Drake 2013 calibration check:
+
+```bash
+pytest
+```
+
+"Start with Windows" and the system tray work on Windows. On other systems the owl itself
+runs, and that option does nothing.
+
+---
+
+## How to use it
+
+| You want to… | Do this |
+|---|---|
+| Log a coffee | Right-click the owl → **I drank…** → pick a drink, or use a one-click **Quick log** chip |
+| Log your own drink | **I drank… → Custom amount…**, or save it with **Edit my drinks…** |
+| Fix a mistake | Click **Undo** on the toast, press **Ctrl+Z**, or use **Delete a recent drink** |
+| Go to bed / get up | Right-click → **Going to sleep** / **I'm awake** |
+| See the science | Right-click → **Show my curves** |
+| See your week | Right-click → **Weekly summary…** |
+| Make the owl bigger | Right-click → **Owl size**, or **Ctrl + mouse wheel** over the owl |
+| Move it | Drag it. Click it to show or hide the speech bubble. Hover for the exact numbers |
+| Personalise the model | **Settings…**: body mass, caffeine half-life, usual sleep times (or **Use my logged schedule**), bedtime nudge, owl size, start with Windows |
+| Try the experimental science | **Settings → Science (experimental)**: caffeine tolerance and a skewed circadian rhythm |
+| Get your data out | Right-click → **Export log as CSV…** |
+
+**What the owl's mood means**
+
+| Mood | When |
+|---|---|
+| 😊 happy | Low sleep pressure: you're well rested |
+| 😐 idle | Normal daytime pressure |
+| ⚡ wired | Caffeine is hiding a noticeable amount of pressure |
+| 😪 sleepy | Close to your sleep gate, or still groggy in the first ~20 minutes after waking (sleep inertia) |
+| 😠 grumpy | You are past your sleep gate and still up |
+| 💤 asleep | You logged that you are sleeping |
+
+**The bedtime nudge.** From your nudge time (03:00 by default, any time 18:00–05:59)
+until 06:00, a full-screen card asks you to go to bed. "15 more minutes" unlocks after
+10 seconds, so it is annoying but never a trap. You can pause it for tonight from the tray
+menu.
+
+Your data stays on your computer, in `%LOCALAPPDATA%\Somnowl\log.json` on Windows or
+`~/.local/share/somnowl/log.json` elsewhere. Nothing is sent anywhere.
+
+---
+
+## Examples
+
+All numbers below come straight from the model (`somnowl.engine.read`). Pressure is in
+model units, where 0 is fully rested and the sleep gate sits around 0.6–0.75.
+
+### Example 1: a Club-Mate at 17:00
+
+You slept 23:00–07:00 and drink a 500 ml Club-Mate (100 mg) at 17:00.
+
+| Time | True pressure S | What you feel | Hidden by caffeine | Receptors blocked |
+|---|---|---|---|---|
+| 16:00 | 0.45 | 0.45 | 0.00 | 0 % |
+| 18:00 | 0.50 | 0.44 | 0.06 | 39 % |
+| 21:00 | 0.58 | 0.52 | 0.06 | 30 % |
+| 23:00 | 0.62 | 0.58 | 0.05 | 24 % |
+
+At 18:00 you feel *less* tired than at 16:00, even though your real pressure went up.
+The sleep gate moves from 23:00 to about **23:54**, and the model predicts roughly
+**23 minutes less sleep** if you can sleep in.
 
 ![Club-Mate at 17:00](docs/figures/2_club_mate_hidden_pressure.png)
 
-## Run it (Windows)
+You can reproduce the table yourself:
 
-```powershell
-cd D:\Coding\somnowl
-py -3.13 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-pytest                 # model tests, including the Drake 2013 calibration
-python -m somnowl      # the owl appears bottom-right
+```python
+from datetime import datetime
+from somnowl.store import Log
+from somnowl.engine import read
+
+log = Log()
+log.go_to_sleep(datetime(2026, 12, 11, 23)); log.wake_up(datetime(2026, 12, 12, 7))
+log.add_drink(100, "Club-Mate (500 ml)", datetime(2026, 12, 12, 17))
+r = read(log, datetime(2026, 12, 12, 18))
+print(f"S={r.state.s:.2f} felt={r.state.s_felt:.2f} hidden={r.state.hidden:.2f}")
+print(r.message)   # what the owl says
 ```
 
-* **Drag** to move · **click** to show/hide the speech bubble · **hover** for numbers
-* **Right-click** → log a drink, going to sleep / I'm awake, show my curves, settings
+### Example 2: the same coffee, closer to bed (Drake et al. 2013)
 
-Your log lives in `%LOCALAPPDATA%\Somnowl\log.json`.
+400 mg of caffeine taken 0, 3 or 6 hours before a 23:00 bedtime:
+
+| Taken | Predicted sleep lost |
+|---|---|
+| at bedtime | 90 min |
+| 3 h before | 74 min |
+| 6 h before | 59 min |
+
+Even a coffee 6 hours before bed still costs about an hour. That matches Drake's
+finding that 400 mg at 6 h cut objectively measured sleep by more than an hour.
+
+![Drake 2013 comparison](docs/figures/3_drake_2013_comparison.png)
+
+### Example 3: the 3 AM owl
+
+An energy drink at 22:00, bed at 03:00, alarm at 07:00. The next day starts with much
+higher pressure than after a normal night, and it takes another full night to recover.
+This is the night the owl's 3 AM nudge exists for.
+
+![3 AM school night](docs/figures/4_3am_school_night.png)
+
+### Example 4: what if you're a heavy coffee drinker?
+
+In **Settings → Science (experimental)**, set *Habitual caffeine use* to 0.5. The same
+6-hours-before dose now costs about **29 min** instead of 59. Tolerance blunts caffeine's
+effect on felt pressure, but the true pressure underneath is the same. See
+`docs/SCIENCE.md` §5 for why this is a "what if" rather than a fitted value.
+
+---
 
 ## Reproduce the results
 
+```bash
+python fit_emax.py                 # fits E_max to Drake et al. 2013
+python experiments.py              # regenerates docs/figures/1-4
+python tools/make_demo_media.py    # mood GIF + window screenshots in docs/figures/demo/
+python tools/make_owl_sprites.py   # regenerates every owl frame from tools/owl_idle_src.png
+pytest                             # 98 tests: model, calibration, storage, every window
+```
+
+## Build the .exe
+
 ```powershell
-python fit_emax.py      # fits caffeine efficacy to Drake et al. 2013
-python experiments.py   # regenerates docs/figures/*.png
+pip install -r requirements-dev.txt
+pyinstaller --noconfirm --windowed --onefile --name Somnowl --paths . --add-data "somnowl/pet/sprites:somnowl/pet/sprites" --add-data "somnowl/pet/fonts:somnowl/pet/fonts" somnowl/__main__.py
 ```
 
-## Layout
+The result is `dist\Somnowl.exe`, about 78 MB with sprites, font and the chart library included.
+
+## Project layout
 
 ```
-somnowl/model/sleep.py      two-process model (Process S, C, thresholds, calibration)
-somnowl/model/caffeine.py   PK (one-compartment) + receptor occupancy
-somnowl/model/simulate.py   combines both; free-running or log-driven
-somnowl/engine.py           log → what the owl shows and says
-somnowl/pet/                PySide6 owl, menu, curves window, 3 AM nudge
-experiments.py, fit_emax.py figures + calibration for the write-up
+somnowl/model/sleep.py      two-process model: Process S, C, thresholds, calibration, sleep inertia
+somnowl/model/caffeine.py   caffeine PK (one compartment) + adenosine-receptor occupancy
+somnowl/model/simulate.py   combines both; free-running or driven by your log
+somnowl/engine.py           log -> what the owl shows and says
+somnowl/store.py            the log: settings, drinks, sleeps, undo, CSV export, crash-safe saving
+somnowl/summary.py          weekly summary (no UI, testable)
+somnowl/pet/                PySide6 owl, menus, curves, settings, onboarding, nudge, toast
+somnowl/pet/sprites/        pixel-art owl frames
+experiments.py, fit_emax.py figures and calibration for the write-up
+docs/SCIENCE.md             the model in full, with references
+docs/ROADMAP.md             what's done and what's next
+docs/design/                the design system
+tests/                      pytest suite
 ```
 
-*Not a medical device. Educational model with average-adult parameters.*
+## Limitations
+
+This is an educational model with average-adult parameters, **not a medical device**.
+It does not measure anything about your brain. It only knows what you log. Process S is
+an abstract quantity linked to adenosine, not a concentration. Individual differences
+in caffeine metabolism, light exposure and chronotype are only partly captured. The full
+list is in [`docs/SCIENCE.md` §6](docs/SCIENCE.md).
+
+## References
+
+The full list, with links, is in [`docs/SCIENCE.md`](docs/SCIENCE.md#references). The key sources:
+
+* Borbély AA (1982). A two process model of sleep regulation. *Human Neurobiology* 1:195–204.
+* Daan S, Beersma DGM, Borbély AA (1984). Timing of human sleep: recovery process gated by a circadian pacemaker. *Am J Physiol* 246:R161–R178.
+* Drake C, Roehrs T, Shambroom J, Roth T (2013). Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. *J Clin Sleep Med* 9(11):1195–1200.
+* Fredholm BB et al. (2011). Nomenclature and classification of adenosine receptors: an update. *Pharmacol Rev* 63(1):1–34.
+* Seng KY et al. (2009). Population pharmacokinetics of caffeine in healthy male adults. *J Clin Pharm Ther* 34(1):103–114.
+* Lelo A et al. (1986). Comparative pharmacokinetics of caffeine and its primary demethylated metabolites. *Br J Clin Pharmacol* 22(2):177–182.
+* Rusterholz T, Dürr R, Achermann P (2010). Inter-individual differences in the dynamics of sleep homeostasis. *Sleep* 33(4):491–498.
+* Jewett ME et al. (1999). Time course of sleep inertia dissipation in human performance and alertness. *J Sleep Res* 8(1):1–8.
+* EFSA NDA Panel (2015). Scientific opinion on the safety of caffeine. *EFSA Journal* 13(5):4102 (caffeine content of drinks).
+
+## Credits
+
+* **Font:** [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) © The Pixelify Sans Project Authors, SIL Open Font License 1.1 (`somnowl/pet/fonts/OFL.txt`).
+* **Owl:** the base pixel-art sprite comes with the project. The mood, blink, look and stretch frames are generated from it by `tools/make_owl_sprites.py`.
+* **Libraries:** PySide6 (Qt for Python), Matplotlib (with NumPy and Pillow), PyInstaller, pytest.
+* Drink caffeine values: EFSA 2015 and product labels (Club-Mate: 20 mg/100 ml).

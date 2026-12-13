@@ -34,6 +34,9 @@ class State:
     caffeine_mg_l: float
     upper: float  # H(t): sleep gate
     lower: float  # L(t): wake gate
+    # Sleep inertia: 1 at waking, decays with SleepParams.inertia_tau. Kept separate
+    # from S and NOT used in drowsiness, so it never moves the sleep/wake gates.
+    inertia: float = 0.0
 
     @property
     def hidden(self) -> float:
@@ -47,18 +50,25 @@ class State:
         return (self.s_felt - self.lower) / span if span > 0 else 0.0
 
 
-def _state(t: float, s: float, awake: bool, doses: list[caf.Dose], person: Person) -> State:
+def _state(t: float, s: float, awake: bool, doses: list[caf.Dose], person: Person,
+           woke_at: float | None = None) -> State:
     occ = caf.occupancy(t, doses, person.caffeine) if doses else 0.0
     return State(
-        t=t, awake=awake, s=s, s_felt=s * (1 - person.caffeine.emax * occ), occupancy=occ,
+        t=t, awake=awake, s=s, s_felt=s * (1 - person.caffeine.emax_effective * occ), occupancy=occ,
         caffeine_mg_l=caf.concentration_mg_l(t, doses, person.caffeine) if doses else 0.0,
         upper=slp.upper_threshold(t, person.sleep),
         lower=slp.lower_threshold(t, person.sleep),
+        inertia=slp.inertia(t - woke_at if awake and woke_at is not None else None, person.sleep),
     )
 
 
 def _asleep_in(t: float, schedule: list[tuple[float, float]]) -> bool:
     return any(start <= t < end for start, end in schedule)
+
+
+def _last_wake(t: float, schedule: list[tuple[float, float]]) -> float | None:
+    """Most recent logged wake-up at or before t (nap or night alike)."""
+    return max((end for _, end in schedule if end <= t), default=None)
 
 
 def simulate(person: Person, t0: float, t1: float, *, s0: float, awake0: bool = True,
@@ -73,21 +83,28 @@ def simulate(person: Person, t0: float, t1: float, *, s0: float, awake0: bool = 
     doses = sorted(doses or [], key=lambda d: d.t)
     p = person.sleep
     t, s, awake = t0, s0, awake0
+    woke_at = None
     if schedule is not None:
         awake = not _asleep_in(t, schedule)
-    out = [_state(t, s, awake, doses, person)]
+        woke_at = _last_wake(t, schedule)
+    out = [_state(t, s, awake, doses, person, woke_at)]
     n = int(round((t1 - t0) / dt))
     for i in range(1, n + 1):
         s = slp.step_s(s, dt, awake, p)
         t = t0 + i * dt
-        st = _state(t, s, awake, doses, person)
+        was_awake = awake
+        st = _state(t, s, awake, doses, person, woke_at)
         if schedule is not None:
             awake = not _asleep_in(t, schedule)
         elif awake and st.s_felt >= st.upper:
             awake = False
         elif not awake and st.s_felt <= st.lower:
             awake = True
-        out.append(State(**{**st.__dict__, "awake": awake}))
+        if awake and not was_awake:
+            woke_at = t
+        out.append(State(**{**st.__dict__, "awake": awake,
+                            "inertia": slp.inertia(t - woke_at if awake and woke_at is not None
+                                                   else None, p)}))
     return out
 
 
