@@ -122,3 +122,14 @@ def test_night_nudge_time_is_not_active_during_the_day():
     win.log.settings.nudge_time = "03:00"
     for h in (7, 14, 21, 23):
         assert win._nudge_window_start(datetime(2026, 12, 12, h)) is None
+
+
+def test_hiding_the_owl_says_how_to_get_it_back():
+    win = PetWindow(Log())
+    win.show()
+    win._toggle_owl()
+    assert not win.isVisible() and win.toast.isVisible()
+    assert win.toast.title.text() == "Owl hidden" and "tray" in win.toast.caption.text()
+    assert not win.toast.undo_btn.isVisibleTo(win.toast)
+    win._toggle_owl()
+    assert win.isVisible()

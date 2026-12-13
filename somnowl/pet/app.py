@@ -79,7 +79,7 @@ class PetWindow(QWidget):
         area = self.screen().availableGeometry()  # a grown owl in a corner must not slide off-screen
         self.move(max(area.left(), min(br.x() + 1, area.right() + 1) - self.width()),
                   max(area.top(), min(br.y() + 1, area.bottom() + 1) - self.height()))
-        if self.log.settings.window_pos is not None:
+        if self.log.settings.position_locked:
             self.log.settings.window_pos = [self.x(), self.y()]
 
     def _set_owl_scale(self, s: int):
@@ -135,13 +135,28 @@ class PetWindow(QWidget):
         self._commit()
 
     def _start_pos(self) -> QPoint:
-        """Saved spot if it's still on some screen (monitors come and go), else bottom-right."""
-        if pos := self.log.settings.window_pos:
-            p = QPoint(*pos)
+        """The locked spot if it's still on some screen (monitors come and go), else centre screen."""
+        s = self.log.settings
+        if s.position_locked and s.window_pos:
+            p = QPoint(*s.window_pos)
             if QGuiApplication.screenAt(QRect(p, self.size()).center()):
                 return p
         screen = QGuiApplication.primaryScreen().availableGeometry()
-        return QPoint(screen.right() - self.width() - 24, screen.bottom() - self.height() - 24)
+        return screen.center() - QPoint(self.width() // 2, self.height() // 2)
+
+    def _toggle_lock(self):
+        s = self.log.settings
+        s.position_locked = not s.position_locked
+        if s.position_locked:
+            s.window_pos = [self.x(), self.y()]
+        self.log.save()
+        self.toast.show_note("Position locked." if s.position_locked else "Position unlocked.",
+                             self.frameGeometry())
+
+    def _lock_action(self, m: QMenu):
+        a = m.addAction("&Lock position here", self._toggle_lock)
+        a.setCheckable(True)
+        a.setChecked(self.log.settings.position_locked)
 
     # ---- menus -------------------------------------------------------
     def _drink_menu(self, parent: QMenu, title: str = "I &drank…", recent: bool = False) -> QMenu:
@@ -222,6 +237,7 @@ class PetWindow(QWidget):
         m.clear()
         m.addAction(icons.px_icon("eye"), "&Hide owl" if self.isVisible() else "S&how owl",
                     self._toggle_owl)
+        self._lock_action(m)
         self._drink_menu(m, "&Quick log", recent=True)
         self._add_sleep_and_undo(m)
         m.addSeparator()
@@ -238,6 +254,9 @@ class PetWindow(QWidget):
         self.setVisible(not self.isVisible())
         if self.isVisible():
             self.raise_()
+        else:  # the owl has no taskbar button, so say where it went
+            self.toast.show_hint("Owl hidden", "Click the owl icon in the taskbar tray, by the clock "
+                                 "(under ^ if you can't see it), to bring it back.", self.frameGeometry())
 
     # ---- mouse -------------------------------------------------------
     def mousePressEvent(self, e):
@@ -246,7 +265,7 @@ class PetWindow(QWidget):
             self._moved = False
 
     def mouseMoveEvent(self, e):
-        if self._drag is not None:
+        if self._drag is not None and not self.log.settings.position_locked:
             self.move(e.globalPosition().toPoint() - self._drag)
             self._moved = True
 
@@ -254,9 +273,6 @@ class PetWindow(QWidget):
         if e.button() == Qt.LeftButton and not getattr(self, "_moved", True):
             self.owl.bubble = not self.owl.bubble
             self.owl.update()
-        elif self._drag is not None and getattr(self, "_moved", False):
-            self.log.settings.window_pos = [self.x(), self.y()]
-            self.log.save()
         self._drag = None
 
     def contextMenuEvent(self, e):
@@ -288,7 +304,8 @@ class PetWindow(QWidget):
             a = size.addAction(name, lambda s=s: self._set_owl_scale(s))
             a.setCheckable(True)
             a.setChecked(s == self.owl.scale)
-        m.addAction(icons.px_icon("eye"), "&Hide owl", self.hide)
+        self._lock_action(m)
+        m.addAction(icons.px_icon("eye"), "&Hide owl", self._toggle_owl)
         m.addSeparator()
         m.addAction(icons.px_icon("power"), "&Quit", QApplication.quit)
         return m

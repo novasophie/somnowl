@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtCore import QTime
+from PySide6.QtCore import QPoint, QPointF, QTime
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from somnowl.pet.app import PetWindow
@@ -31,7 +31,7 @@ def test_window_renders_awake_asleep_and_hopping(monkeypatch):
 
 
 def test_offscreen_saved_position_falls_back_to_a_screen():
-    log = Log(settings=Settings(window_pos=[99999, 99999]))
+    log = Log(settings=Settings(window_pos=[99999, 99999], position_locked=True))
     win = PetWindow(log)
     assert win.screen().availableGeometry().contains(win.geometry().center())
 
@@ -86,3 +86,23 @@ def test_owl_transition_frames_play_then_settle():
     for _ in range(8):  # 2 × 150 ms at 40 ms ticks
         owl._animate()
     assert owl._transition == [] and owl._mood == "asleep"
+
+
+def test_opens_centred_unless_locked_and_lock_stops_dragging(monkeypatch):
+    monkeypatch.setattr(Log, "save", lambda self, path=None: None)
+    win = PetWindow(Log(settings=Settings(window_pos=[10, 10])))  # a spot saved but not locked
+    centre = win.screen().availableGeometry().center()
+    assert abs(win.geometry().center().x() - centre.x()) <= 1 and abs(win.geometry().center().y() - centre.y()) <= 1
+    win.move(40, 50)
+    win._toggle_lock()
+    assert win.log.settings.position_locked and win.log.settings.window_pos == [40, 50]
+    assert PetWindow(win.log).pos() == QPoint(40, 50)  # next launch opens at the locked spot
+    win._drag = QPoint(0, 0)
+
+    class Ev:
+        def globalPosition(self):
+            return QPointF(300, 300)
+    win.mouseMoveEvent(Ev())
+    assert win.pos() == QPoint(40, 50)
+    win._toggle_lock()
+    assert not win.log.settings.position_locked

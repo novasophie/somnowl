@@ -28,6 +28,7 @@ class UndoToast(QWidget):
         self.title = QLabel()
         self.caption = QLabel()
         self.caption.setProperty("role", "hint")
+        self.caption.setWordWrap(True)
         self.undo_btn = QPushButton("&Undo")
         self._on_undo = on_undo  # default; each show_* can pass the undo for exactly its own entry
         self.undo_btn.clicked.connect(lambda: self._on_undo())
@@ -54,6 +55,9 @@ class UndoToast(QWidget):
 
     def show_removed(self, label: str, anchor: QRect) -> None:
         self.show_note(f"Removed {label}.", anchor)
+
+    def show_hint(self, title: str, caption: str, anchor: QRect) -> None:
+        self._show("eye", title, caption, T_TOAST, anchor, False)
 
     def show_note(self, title: str, anchor: QRect) -> None:
         self._show("undo", title, "", T_REMOVED, anchor, False)

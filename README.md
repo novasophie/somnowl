@@ -57,7 +57,7 @@ limitations are in **[`docs/SCIENCE.md`](docs/SCIENCE.md)**.
 ### Option A: the standalone app (Windows, no Python needed)
 
 Build `Somnowl.exe` once (see [Build the .exe](#build-the-exe)) and double-click it. The owl
-appears in the bottom-right corner, and a 3-step welcome asks for your usual bedtime and
+appears in the middle of the screen, and a 3-step welcome asks for your usual bedtime and
 wake time.
 
 ### Option B: from source (Windows, macOS, Linux)
@@ -97,6 +97,7 @@ runs, and that option does nothing.
 | See your week | Right-click → **Weekly summary…** |
 | Make the owl bigger | Right-click → **Owl size**, or **Ctrl + mouse wheel** over the owl |
 | Move it | Drag it. Click it to show or hide the speech bubble. Hover for the exact numbers |
+| Keep it in one place | Drag it where you want, then right-click → **Lock position here**. It opens there every time and can't be dragged by accident. Unlocked, it opens in the middle of the screen |
 | Personalise the model | **Settings…**: body mass, caffeine half-life, usual sleep times (or **Use my logged schedule**), bedtime nudge, owl size, start with Windows |
 | Try the experimental science | **Settings → Science (experimental)**: caffeine tolerance and a skewed circadian rhythm |
 | Get your data out | Right-click → **Export log as CSV…** |
