@@ -5,6 +5,7 @@ Spec: docs/design/DESIGN_SYSTEM.md
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QRect, QRectF, Qt
@@ -102,9 +103,15 @@ QComboBox QAbstractItemView { background: #1d1a33; border: 2px solid #08071A; se
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 0; border: none; }
 QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QTimeEdit:disabled { color: #8d86a8; }
 
-QCheckBox::indicator { width: 16px; height: 16px; border: 2px solid #08071A; background: #13112a; }
-QCheckBox::indicator:checked { background: #CBDBFC; }
+/* checked = pale box + ink pixel check (image written by apply()); unchecked = empty dark box */
+QCheckBox::indicator, QMenu::indicator { width: 16px; height: 16px; border: 2px solid #08071A; background: #13112a; }
+QCheckBox::indicator:hover, QMenu::indicator:selected { border-color: #6E84B1; }
+QCheckBox::indicator:checked, QMenu::indicator:checked { background: #CBDBFC; image: url(CHECK_INK); }
 QCheckBox::indicator:focus { border-color: #f2eefc; }
+QCheckBox::indicator:disabled, QMenu::indicator:disabled { background: #2B293F; border-color: #2B293F; }
+QCheckBox::indicator:checked:disabled, QMenu::indicator:checked:disabled { image: url(CHECK_MUTED); }
+QCheckBox:disabled { color: #8d86a8; }
+QMenu::indicator { margin-left: 6px; }
 
 QMenu { background: #1d1a33; border: 2px solid #08071A; padding: 4px; }
 QMenu::item { padding: 6px 28px 6px 10px; }
@@ -126,7 +133,25 @@ def apply(app) -> None:
     for tag in ("liga", "clig"):
         f.setFeature(QFont.Tag(tag), 0)
     app.setFont(f)
-    app.setStyleSheet(QSS_A)
+    app.setStyleSheet(QSS_A.replace("CHECK_INK", check_image(OWL_INK)).replace("CHECK_MUTED", check_image(QColor("#8d86a8"))))
+
+
+def check_image(color: QColor) -> str:
+    """Write the pixel check for QSS `image:` (needs a file path) and return it with forward slashes.
+
+    Generated at runtime, so it works the same from source and from the PyInstaller onefile exe.
+    Drawn at 3 device px per art pixel (@3x): crisp at 150 %, and Qt scales it by whole steps elsewhere.
+    """
+    from .icons import px_pixmap  # icons imports theme
+
+    out = Path(tempfile.gettempdir()) / "somnowl-qss"
+    out.mkdir(exist_ok=True)
+    path = out / f"check-{color.name()[1:]}.png"
+    for suffix, scale in (("", 2), ("@2x", 4), ("@3x", 6)):
+        # crop the 8×8 art to its 7×5 glyph (rows 1-5, cols 0-6) so QSS centres it in the box
+        px_pixmap("check", color, scale).copy(0, scale, 7 * scale, 5 * scale).save(
+            str(path.with_name(path.stem + suffix + ".png")))
+    return path.as_posix()
 
 
 # ---- variation B, chart only (follows the Windows light/dark setting) -----------------

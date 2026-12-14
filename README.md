@@ -18,6 +18,44 @@ currently hiding from you.
 
 ---
 
+## Download
+
+**[⬇ Get the latest release for Windows](https://github.com/novasophie/somnowl/releases/latest)** (Windows 10/11, 64-bit, no Python needed)
+
+| File | What it is |
+|---|---|
+| `SomnowlSetup-<version>.exe` | **Installer (recommended).** Installs just for you, no admin rights. Adds a Start-menu shortcut, and optionally a desktop shortcut and "Start Somnowl when I sign in". |
+| `Somnowl.exe` | **Portable.** One file, nothing installed: put it anywhere and double-click it. |
+
+**Windows SmartScreen warning.** Somnowl isn't code-signed (that costs money a student
+project doesn't have), so the first time you run it Windows may say *"Windows protected
+your PC"*. Click **More info → Run anyway**. You can check the source and build it
+yourself if you prefer (see [Install](#install)).
+
+**Uninstall.** Installer version: *Settings → Apps → Installed apps → Somnowl → Uninstall*.
+Portable version: delete `Somnowl.exe` (and untick "Start with Windows" first if you turned
+it on). Either way, your log stays in `%LOCALAPPDATA%\Somnowl` until you delete that folder.
+
+**No release yet?** Until a version is published, the Releases link is empty. You can still get
+a fresh build from GitHub (you need to be signed in):
+
+1. Open the repo's **Actions** tab → **Release** → **Run workflow** (branch `main`).
+2. When the run turns green (about 10 minutes), open it and download the **somnowl-&lt;version&gt;**
+   artifact (a zip with `Somnowl.exe` and `SomnowlSetup-<version>.exe`).
+
+Nothing is published by this: the files only live on that run's page.
+
+**Try it as a brand-new user.** Somnowl only shows its first-time setup and the basics tour
+when it finds no log. To see them again without losing anything, quit Somnowl and rename
+`%LOCALAPPDATA%\Somnowl` (for example to `Somnowl-backup`), then start it. To go back to your
+real log, quit, delete the new `Somnowl` folder and rename the backup back.
+
+By installing or using Somnowl you agree to the **[Terms of Use](TERMS.md)**. In short: it's
+an educational model, not medical advice; it comes with no warranty; and everything you log
+stays on your PC.
+
+---
+
 ## The neuroscience in one minute
 
 While you are awake, **adenosine** builds up in the brain. It binds to A1 and A2A
@@ -56,9 +94,10 @@ limitations are in **[`docs/SCIENCE.md`](docs/SCIENCE.md)**.
 
 ### Option A: the standalone app (Windows, no Python needed)
 
-Build `Somnowl.exe` once (see [Build the .exe](#build-the-exe)) and double-click it. The owl
-appears in the middle of the screen, and a 3-step welcome asks for your usual bedtime and
-wake time.
+Download the installer or `Somnowl.exe` from the [Releases page](https://github.com/novasophie/somnowl/releases/latest)
+(see [Download](#download)), or build it yourself (see [Build the .exe](#build-the-exe)).
+The owl appears in the middle of the screen, and a 3-step welcome asks for your usual
+bedtime and wake time.
 
 ### Option B: from source (Windows, macOS, Linux)
 
@@ -89,6 +128,7 @@ runs, and that option does nothing.
 
 | You want to… | Do this |
 |---|---|
+| Learn the basics | A short tour runs after first-time setup. Replay it any time: right-click → **Basics tour…** |
 | Log a coffee | Right-click the owl → **I drank…** → pick a drink, or use a one-click **Quick log** chip |
 | Log your own drink | **I drank… → Custom amount…**, or save it with **Edit my drinks…** |
 | Fix a mistake | Click **Undo** on the toast, press **Ctrl+Z**, or use **Delete a recent drink** |
@@ -206,10 +246,38 @@ pytest                             # 98 tests: model, calibration, storage, ever
 
 ```powershell
 pip install -r requirements-dev.txt
-pyinstaller --noconfirm --windowed --onefile --name Somnowl --paths . --add-data "somnowl/pet/sprites:somnowl/pet/sprites" --add-data "somnowl/pet/fonts:somnowl/pet/fonts" somnowl/__main__.py
+pyinstaller --noconfirm --windowed --onefile --name Somnowl --icon installer/somnowl.ico --paths . --add-data "somnowl/pet/sprites:somnowl/pet/sprites" --add-data "somnowl/pet/fonts:somnowl/pet/fonts" somnowl/__main__.py
 ```
 
 The result is `dist\Somnowl.exe`, about 78 MB with sprites, font and the chart library included.
+
+### Build the installer
+
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`),
+build the .exe as above, then:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.0 installer\somnowl.iss
+```
+
+This makes `dist\SomnowlSetup-1.0.0.exe`. The script is [`installer/somnowl.iss`](installer/somnowl.iss):
+a per-user install into `%LOCALAPPDATA%\Programs\Somnowl`, the [Terms of Use](TERMS.md) as
+the page you must accept, and an uninstaller that closes the owl and removes its
+"Start with Windows" entry but keeps your log. (If winget put Inno Setup under
+`%LOCALAPPDATA%\Programs\Inno Setup 6`, use that path.)
+
+### Publish a release
+
+Push a version tag:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+[`.github/workflows/release.yml`](.github/workflows/release.yml) then runs the tests on
+Windows, builds `Somnowl.exe` and `SomnowlSetup-1.0.0.exe`, and attaches both to a GitHub
+Release for that tag. Running the workflow by hand (*Actions → Release → Run workflow*)
+builds the same two files as a downloadable artifact without making a release.
 
 ## Project layout
 
@@ -226,6 +294,8 @@ experiments.py, fit_emax.py figures and calibration for the write-up
 docs/SCIENCE.md             the model in full, with references
 docs/ROADMAP.md             what's done and what's next
 docs/design/                the design system
+installer/                  Inno Setup script + app icon
+.github/workflows/          release build (tag v* -> GitHub Release)
 tests/                      pytest suite
 ```
 
@@ -257,3 +327,4 @@ The full list, with links, is in [`docs/SCIENCE.md`](docs/SCIENCE.md#references)
 * **Owl:** the base pixel-art sprite comes with the project. The mood, blink, look and stretch frames are generated from it by `tools/make_owl_sprites.py`.
 * **Libraries:** PySide6 (Qt for Python), Matplotlib (with NumPy and Pillow), PyInstaller, pytest.
 * Drink caffeine values: EFSA 2015 and product labels (Club-Mate: 20 mg/100 ml).
+* **Installer:** [Inno Setup](https://jrsoftware.org/isinfo.php). Third-party licences are listed in [TERMS.md](TERMS.md#9-third-party-components).

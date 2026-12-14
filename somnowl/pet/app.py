@@ -243,6 +243,7 @@ class PetWindow(QWidget):
         m.addSeparator()
         m.addAction(icons.px_icon("chart"), "Show my &curves", self._show_curves)
         m.addAction("&Weekly summary…", self._show_week)
+        m.addAction("&Basics tour…", self._show_tour)
         m.addAction(icons.px_icon("pause"),
                     "&Resume nudge" if self._nudge_paused() else "&Pause nudge tonight",
                     self._toggle_nudge_pause)
@@ -297,6 +298,7 @@ class PetWindow(QWidget):
         m.addSeparator()
         m.addAction(icons.px_icon("chart"), "Show my &curves", self._show_curves)
         m.addAction("&Weekly summary…", self._show_week)
+        m.addAction("&Basics tour…", self._show_tour)
         m.addAction("E&xport log as CSV…", self._export_csv)
         m.addAction(icons.px_icon("gear"), "Se&ttings…", self._settings)
         size = m.addMenu("Owl si&ze")
@@ -363,6 +365,10 @@ class PetWindow(QWidget):
     def _show_curves(self):
         from .curves import CurvesDialog
         CurvesDialog(self.log, self).exec()
+
+    def _show_tour(self):
+        from .tour import Tour
+        Tour(self).exec()
 
     def _show_week(self):
         from .weekly import WeeklyDialog
@@ -509,4 +515,6 @@ def main():
     if not (data_dir() / "log.json").exists():
         Onboarding(log).exec()
         win.refresh()
+        from .tour import Tour
+        Tour().exec()  # first run only; the menu's "Basics tour…" replays it
     sys.exit(app.exec())

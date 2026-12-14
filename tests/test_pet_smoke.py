@@ -6,7 +6,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtCore import QPoint, QPointF, QTime
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtGui import QImage
+from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from somnowl.pet.app import PetWindow
 from somnowl.pet.settings import SettingsDialog
@@ -66,9 +67,10 @@ def test_owl_size_resizes_window_keeping_bottom_right(monkeypatch):
     monkeypatch.setattr(Log, "save", lambda self, path=None: None)  # don't touch the real log
     log = Log()
     win = PetWindow(log)
-    small, br = win.owl.size(), win.geometry().bottomRight()
-    win._set_owl_scale(2)
-    assert log.settings.owl_scale == 2 and win.owl.sprite == 2 * 128
+    assert win.owl.scale == 2  # fresh install opens at Medium
+    br = win.geometry().bottomRight()
+    win._set_owl_scale(1)
+    assert log.settings.owl_scale == 1 and win.owl.sprite == 128
     assert win.size() == win.owl.size() and win.geometry().bottomRight() == br
     log.settings.owl_scale = 3  # as the Settings dialog does; applied on the next refresh
     win.refresh()
@@ -106,3 +108,20 @@ def test_opens_centred_unless_locked_and_lock_stops_dragging(monkeypatch):
     assert win.pos() == QPoint(40, 50)
     win._toggle_lock()
     assert not win.log.settings.position_locked
+
+
+@pytest.mark.parametrize("scale", [1, 2, 3])
+def test_meter_is_exactly_as_wide_as_the_owl(scale):
+    from somnowl.engine import read
+    from somnowl.pet.owl import OwlWidget
+
+    log = Log()
+    log.add_drink(160, "coffee", datetime.now() - timedelta(hours=1))  # some hidden pressure in the meter
+    owl = OwlWidget(scale=scale)
+    owl.set_reading(read(log))
+    img = QImage(owl.size(), QImage.Format_ARGB32_Premultiplied)
+    img.fill(0)  # transparent, like the pet window; grab() would paint a background
+    owl.render(img, renderFlags=QWidget.RenderFlag.DrawChildren)  # no window background
+    row = owl.h - 40 * scale + 3 * scale  # plate outline row, above its drop shadow
+    xs = [x for x in range(img.width()) if img.pixelColor(x, row).alpha() > 0]
+    assert (xs[0], xs[-1] + 1 - xs[0]) == (owl.owl_x, owl.sprite) == (owl.owl_x, 128 * scale)

@@ -28,8 +28,59 @@ QDialog {{ background: {c['bg']}; }}
 QLabel[role="title"] {{ font-size: 18px; font-weight: 600; }}
 QLabel[role="stat"] {{ font-size: 18px; font-weight: 600; }}
 QLabel[role="hint"] {{ font-size: 12px; color: {c['text']}; }}
+QLabel[role="summary"] {{ font-size: 14px; }}
 QWidget#Card {{ background: {c['grid']}; border-radius: 14px; }}
 """
+
+
+def _tired(d: float) -> str:
+    return ("wide awake" if d < 0.3 else "a little tired" if d < 0.6
+            else "pretty tired" if d < 1.0 else "very tired")
+
+
+def plain_summary(r: engine.Reading, empty: bool = False) -> str:
+    """2-4 everyday sentences about the reading: no model jargon (a 12-year-old should get it)."""
+    st, hm = r.state, lambda dt: dt.strftime("%H:%M")
+    if not st.awake:
+        return ("You're asleep. Your body is clearing out the tiredness it built up while you were awake. "
+                "When you wake up, it starts building again.")
+    out = []
+    if empty:
+        out.append("You haven't logged anything yet. Right-click the owl when you have a coffee or go to bed.")
+    span = st.upper - st.lower
+    real = (st.s - st.lower) / span if span > 0 else 0.0
+    hiding = st.hidden > 0.03
+    back = f"; most of it is gone by {hm(r.caffeine_clear)}" if r.caffeine_clear else ""
+    if st.drowsiness >= 1.0:
+        out.append("Your body is ready to sleep right now. This is the easiest time to fall asleep, so head to bed.")
+        if hiding:
+            out.append("Your caffeine is hiding some of that tiredness, so you might not feel it yet.")
+    elif real >= 1.0 and hiding:
+        out.append(f"You feel {_tired(st.drowsiness)}, but your body is actually ready to sleep: "
+                   f"your caffeine is hiding the tiredness.")
+        out.append(f"It comes back as the caffeine wears off{back}.")
+    elif hiding:
+        felt, really = _tired(st.drowsiness), _tired(real)
+        out.append(f"You feel {felt}, though your caffeine is hiding a little tiredness." if felt == really
+                   else f"You feel {felt}, but you're really {really}: your caffeine is hiding some tiredness.")
+        out.append(f"It comes back slowly as the caffeine wears off{back}.")
+    else:
+        out.append(f"You feel {_tired(st.drowsiness)} right now.")
+    if r.gate_opens and st.drowsiness < 1.0:
+        out.append(f"Your body will be ready to sleep around {hm(r.gate_opens)}.")
+    if r.caffeine_clear and not hiding:
+        out.append(f"Most of your caffeine will be gone by {hm(r.caffeine_clear)}.")
+    return " ".join(out)
+
+
+def chart_key(caffeine: bool) -> str:
+    """How to read the chart, matching the colours plot_states draws with this dialog's palette."""
+    key = ("How to read it: the blue line is how sleepy you are. When it reaches the upper thin grey line, "
+           "your body is ready to sleep. Purple shading is when you slept; dashes are the guess for later.")
+    if caffeine:
+        key += (" The faint blue line is how tired you really are, the bright one how tired you feel; "
+                "the amber band between them is tiredness caffeine is hiding from you.")
+    return key
 
 
 class CurvesDialog(QDialog):
@@ -57,8 +108,14 @@ class CurvesDialog(QDialog):
         title = QLabel("Your sleep pressure")
         title.setProperty("role", "title")
         lay.addWidget(title)
-        lay.addLayout(self._stats(engine.read(log, now), c))
-        if not log.drinks and not log.sleeps:
+        reading = engine.read(log, now)
+        empty = not log.drinks and not log.sleeps
+        lay.addLayout(self._stats(reading, c))
+        summary = QLabel(plain_summary(reading, empty))
+        summary.setProperty("role", "summary")
+        summary.setWordWrap(True)
+        lay.addWidget(summary)
+        if empty:
             hint = QLabel(f"No drinks or nights logged yet. This curve uses your usual schedule "
                           f"({clock(log.settings.usual_bedtime)} to {clock(log.settings.usual_wake)}).")
             hint.setProperty("role", "hint")
@@ -92,6 +149,10 @@ class CurvesDialog(QDialog):
             fmt = mdates.ConciseDateFormatter(loc, offset_formats=[""] * 6)  # "12-12 18" labels overlapped
             ax.xaxis.set_major_formatter(fmt)
             lay.addWidget(FigureCanvasQTAgg(fig), 1)
+        key = QLabel(chart_key(any(x.hidden > 1e-3 for x in past + future)))  # same test plot_states uses
+        key.setProperty("role", "hint")
+        key.setWordWrap(True)
+        lay.addWidget(key)
 
     def _stats(self, r: engine.Reading, c: dict) -> QHBoxLayout:
         row = QHBoxLayout()

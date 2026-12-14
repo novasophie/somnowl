@@ -58,14 +58,15 @@ def test_autostart_command_runs_the_module():
     assert subprocess.run([sys.executable, "-I", "-c", probe, root.strip('"')], cwd=Path.home()).returncode == 0
 
 
-def test_owl_scale_round_trips_and_old_logs_default_to_small(tmp_path):
+def test_owl_scale_round_trips_and_old_logs_default_to_medium(tmp_path):
     p = tmp_path / "log.json"
     p.write_text('{"drinks": [], "sleeps": [], "settings": {"window_pos": [1, 2]}}')
     log = Log.load(p)  # written before owl_scale existed
-    assert log.settings.owl_scale == 1
-    log.settings.owl_scale = 3
-    log.save(p)
-    assert Log.load(p).settings.owl_scale == 3
+    assert log.settings.owl_scale == 2
+    for s in (1, 3):  # old values keep their meaning: 1 Small, 3 Large
+        log.settings.owl_scale = s
+        log.save(p)
+        assert Log.load(p).settings.owl_scale == s
 
 
 def test_unusual_but_valid_schedule_survives_reload(tmp_path):

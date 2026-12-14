@@ -20,6 +20,7 @@ T_MOOD, T_EYELIDS, T_HALO = 120, 150, 600  # spec §2 Motion
 
 SPRITES = Path(__file__).parent / "sprites"
 SIZES = {1: "Small", 2: "Medium", 3: "Large"}  # integer art scale only, so pixels stay crisp
+METER_W = 128  # meter plate width in art px: same as the sprite at every size
 BUBBLE_H = 112  # room for 4 lines of 16 px pixel text + stepped tail (text never scales)
 MOODS = ("idle", "happy", "sleepy", "grumpy", "wired", "asleep", "blink")
 ACTIONS = ("look_left", "look_right", "ruffle", "stretch")  # extra frame pairs from tools/make_owl_sprites.py
@@ -115,10 +116,9 @@ class OwlWidget(QWidget):
         """Owl size 1/2/3: sprite, halo, zzz, hop and meter grow; bubble text stays 16 px."""
         self.scale = s = max(1, min(3, int(s)))  # clamp: comes from a hand-editable log.json
         self.sprite = 128 * s
-        self.meter_scale = (s + 1) // 2  # 1, 1, 2: a 3× meter made Large 768 px wide
-        self.bubble_w = max(256, self.sprite + 64)
-        self.w = max(self.bubble_w, 256 * self.meter_scale)
-        self.h = BUBBLE_H + 105 * s + 40 * self.meter_scale  # sprite art ends at row ~105; meter plate under it
+        self.bubble_w = max(256, self.sprite + 64)  # wider than a Small owl so 16 px text still fits
+        self.w = self.bubble_w
+        self.h = BUBBLE_H + 145 * s  # sprite art ends at row ~105; 40-unit meter (plate + drop) under it
         self.owl_x = (self.w - self.sprite) / 2  # owl centred under the bubble's tail
         self.setFixedSize(self.w, self.h)
         self.update()
@@ -209,16 +209,21 @@ class OwlWidget(QWidget):
         if r:
             self._paint_meter(p, r)
 
+    def _art(self):
+        """(drawn sprite side, its snapped left x, snap fn): the sprite and meter share these."""
+        dpr = self.devicePixelRatioF()
+        side = sprite_side(self.scale, dpr)
+        snap = lambda v: round(v * dpr) / dpr
+        return side, snap(self.owl_x + (self.sprite - side) / 2), snap
+
     def _paint_owl(self, p: QPainter, r: Reading | None):
-        s, ox = self.scale, self.owl_x
+        s = self.scale
         top = BUBBLE_H - self._hop_offset()
         # High DPI (spec §1.4): whole physical px per art px; centred, art row 105 (branch) kept in place,
         # corner snapped to the physical grid so no column ends up a pixel wider than its neighbours
-        dpr = self.devicePixelRatioF()
-        side = sprite_side(s, dpr)
+        side, x, snap = self._art()
         k = side / 128  # logical px per art px as drawn; halo and zzz follow the sprite, not 128 × scale
-        snap = lambda v: round(v * dpr) / dpr
-        x, y = snap(ox + (self.sprite - side) / 2), snap(top + (self.sprite - side) * 105 / 128)
+        y = snap(top + (self.sprite - side) * 105 / 128)
         # hidden-pressure halo: three hard bands (A), strength = how much caffeine is hiding
         if self._halo > 0.004:
             c = QPointF(x + 58 * k, y + 55 * k)
@@ -241,36 +246,38 @@ class OwlWidget(QWidget):
             p.setOpacity(1)
 
     def _paint_meter(self, p: QPainter, r: Reading):
-        """Plate with 6 px blocks: felt pressure solid, true pressure faint, hidden as amber checker."""
+        """128-unit plate, as wide as the sprite and scaled with it: felt pressure solid, true pressure
+        faint, hidden as amber checker; 18 blocks of 4 px with 2 px gaps."""
         st = r.state
-        p.save()  # drawn in 1× units, scaled whole so every block stays an integer multiple
-        ms = self.meter_scale
-        p.translate((self.w - 256 * ms) // 2, self.h - 40 * ms)
-        p.scale(ms, ms)
-        plate = QRect(18, 0, 220, 32)
+        side, mx, snap = self._art()
+        p.save()  # drawn in art units, scaled like the sprite so every block is whole physical px
+        p.translate(mx, snap(self.h - 40 * self.scale))
+        p.scale(side / 128, side / 128)
+        plate = QRect(0, 0, METER_W, 32)
         paint_px_frame(p, plate, PET_PLATE)
-        x0, y, n = plate.left() + 10, plate.top() + 18, 25  # 25 blocks × 8 px = 200 px
-        X = lambda v: x0 + 200 * min(1.0, max(0.0, v))
+        x0, y, n = 11, plate.top() + 18, 18  # 18 × 6 px = 108 px, centred in 128
+        X = lambda v: x0 + 106 * min(1.0, max(0.0, v))
         for i in range(n):
             v = (i + 0.5) / n
-            bx = x0 + i * 8
+            bx = x0 + i * 6
             if v <= st.s_felt:
-                p.fillRect(bx, y, 6, 8, FELT)
+                p.fillRect(bx, y, 4, 8, FELT)
             elif v <= st.s and st.hidden > 0.005:
-                for cx in range(0, 6, 2):  # 2×2 checker: hidden pressure is readable without colour
+                for cx in (0, 2):  # 2×2 checker: hidden pressure is readable without colour
                     for cy in range(0, 8, 2):
                         if (cx + cy) % 4 == 0:
                             p.fillRect(bx + cx, y + cy, 2, 2, HIDDEN)
             elif v <= st.s:
-                p.fillRect(bx, y, 6, 8, FELT_TRUE)
+                p.fillRect(bx, y, 4, 8, FELT_TRUE)
             else:
-                p.fillRect(bx, y, 6, 8, OWL_SHADOW)
+                p.fillRect(bx, y, 4, 8, OWL_SHADOW)
         p.setFont(px_font(12))
         for v, label in ((st.lower, "L"), (st.upper, "H")):
             x = round(X(v)) - 1
             p.fillRect(x, y - 2, 2, 12, PET_TEXT)
             p.setPen(PET_TEXT)
-            p.drawText(QRectF(x - 8, plate.top() + 3, 18, 13), Qt.AlignCenter, label)
+            lx = max(4, min(x - 8, METER_W - 22))  # keep the letter inside the plate near the ends
+            p.drawText(QRectF(lx, plate.top() + 3, 18, 13), Qt.AlignCenter, label)
         p.restore()
 
     def _paint_bubble(self, p: QPainter, text: str):

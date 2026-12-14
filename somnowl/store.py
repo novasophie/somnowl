@@ -57,7 +57,7 @@ class Settings:
     start_with_windows: bool = False
     window_pos: list[int] | None = None  # top-left [x, y] of the locked spot
     position_locked: bool = False  # locked: opens at window_pos and can't be dragged; else opens centred
-    owl_scale: int = 1  # owl size: 1 Small, 2 Medium, 3 Large (integer pixel-art scale)
+    owl_scale: int = 2  # owl size: 1 Small, 2 Medium (default), 3 Large: sprite and meter 128/256/384 px
     my_drinks: list[list] = field(default_factory=list)  # user presets: [[label, mg], ...]
     # Optional model extensions, off by default (see docs/SCIENCE.md):
     caffeine_tolerance: float = 0.0  # habitual use: fraction of caffeine's effect lost, 0-0.9
