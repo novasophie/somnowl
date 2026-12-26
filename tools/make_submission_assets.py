@@ -358,15 +358,17 @@ def poster() -> Image.Image:
     panel(d, (lx, y0, R, ly), "Limitations")
     y = y0 + 62
     for item in ("Somnowl <b>measures nothing about your body</b>. It only knows what you type.",
-                 "S is an abstract 0–1 quantity, not an adenosine concentration.",
-                 "E<sub>max</sub> rests on <b>one study, n = 12</b>, of light-to-moderate users.",
-                 "One binding curve stands in for A<sub>1</sub>/A<sub>2A</sub>; adenosine competition and receptor "
-                 "up-regulation are not modelled.",
-                 "Caffeine half-life is not inferred: a few logged nights cannot identify it.",
-                 "Tolerance is a user-set “what if”, not a fitted value.",
-                 "No light-driven phase shifts, no sleep stages, average-adult parameters [9]."):
-        d.rectangle((lx + 26, y + 11, lx + 33, y + 18), fill=AMBER)
-        y = para(d, lx + 48, y, R - lx - 72, item, 22, lead=1.3) + 5
+                 "S is abstract (0–1), not an adenosine concentration.",
+                 "E<sub>max</sub> rests on <b>one study, n = 12</b>, and is not identifiable apart from "
+                 "K<sub>i</sub>: one calibration point fixes roughly their product.",
+                 "<b>Boundary of validity:</b> at a 1.5 h half-life no E<sub>max</sub> reproduces Drake, so "
+                 "late coffee is overstated for fast metabolisers, 23 vs 11 min.",
+                 "One binding curve stands in for A<sub>1</sub>/A<sub>2A</sub>; competition, up-regulation "
+                 "and paraxanthine are not modelled.",
+                 "Half-life is not inferred; tolerance is a user-set “what if”.",
+                 "No light-driven phase shifts, no sleep stages, average-adult values [9]."):
+        d.rectangle((lx + 26, y + 10, lx + 32, y + 16), fill=AMBER)
+        y = para(d, lx + 46, y, R - lx - 70, item, 21, lead=1.22) + 1
     fits(y, ly - 8, "limitations")
 
     ry = ly + G
