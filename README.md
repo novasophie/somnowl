@@ -239,7 +239,7 @@ python fit_emax.py                 # fits E_max to Drake et al. 2013
 python experiments.py              # regenerates docs/figures/1-4
 python tools/make_demo_media.py    # mood GIF + window screenshots in docs/figures/demo/
 python tools/make_owl_sprites.py   # regenerates every owl frame from tools/owl_idle_src.png
-pytest                             # 98 tests: model, calibration, storage, every window
+pytest                             # 112 tests: model, calibration, storage, every window
 ```
 
 ## Build the .exe
