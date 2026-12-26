@@ -361,7 +361,7 @@ localisation.
 | Figures | `docs/figures/` — baseline, hidden pressure, Drake comparison, the 3 a.m. night, **the sensitivity analysis, the out-of-sample validation** |
 | Calibration script | `fit_emax.py` |
 | Ensemble behind every range | `tools/fit_ensemble.py` → `somnowl/model/ensemble.py`, re-checked in CI |
-| Test suite | `tests/` (122 tests) |
+| Test suite | `tests/` (126 tests) |
 
 ## References
 

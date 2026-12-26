@@ -287,7 +287,7 @@ python tools/fit_ensemble.py       # re-fits the 33-member ensemble behind every
 python experiments.py              # regenerates docs/figures/1-6
 python tools/make_demo_media.py    # mood GIF + window screenshots in docs/figures/demo/
 python tools/make_owl_sprites.py   # regenerates every owl frame from tools/owl_idle_src.png
-pytest                             # 122 tests: model, calibration, ensemble, storage, every window
+pytest                             # 126 tests: model, calibration, ensemble, storage, every window
 ```
 
 ## Build the .exe
