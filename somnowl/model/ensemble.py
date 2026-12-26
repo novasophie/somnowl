@@ -60,8 +60,9 @@ MEMBERS: tuple[Member, ...] = (
 
 #: Settings where no emax at all reproduces the calibration, so the model
 #: has no validated answer there. Kept on record, deliberately left out of
-#: every range: a boundary value is not a prediction. All of them are fast
-#: metabolisers, the model's known blind spot (docs/SCIENCE.md 5b).
+#: every range: a boundary value is not a prediction. They are the fast
+#: metabolisers and the weakest-binding corner, the model's known blind
+#: spot (docs/SCIENCE.md 5b).
 UNCALIBRATED: tuple[tuple[float, float, float], ...] = (
     (1.5, 10.0, 14.1),
     (1.5, 20.0, 14.1),

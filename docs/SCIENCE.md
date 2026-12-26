@@ -296,16 +296,27 @@ parameter ensemble**, with the single best guess demoted to a footnote.
 
 **How the ensemble is built** (`tools/fit_ensemble.py` → `somnowl/model/ensemble.py`):
 
-- A grid over the three parameters 5b found to move the sleep gate: caffeine
-  half-life (1.5–9.5 h), K_i (10–45 µM) and τ_r (14.1–26.4 h).
+- A grid over three parameters: caffeine half-life (1.5–9.5 h), K_i (10–45 µM)
+  and τ_r (14.1–26.4 h).
+
+  τ_r is in that list even though 5b found it barely matters, and the apparent
+  contradiction is worth spelling out, because the two sections measure
+  different things. 5b measures **total sleep lost**, which τ_r moves by one
+  minute. The app shows **when the gate opens**, and τ_r moves that by 17
+  minutes: across its published range the same 100 mg at 17:00 delays the gate
+  by 44 to 60 min. The two agree, because a later gate is partly paid back by a
+  later wake. A quantity being robust is a claim about that quantity, not about
+  the model.
 - At **every** grid point, H₀/L₀ are re-solved and **E_max is re-fitted to Drake
   2013 from scratch**. This is not optional. Because E_max and K_i are not
   separately identifiable (5b, finding 2), a range built without re-fitting
   would count the same uncertainty twice and come out far too wide.
 - Of the 45 settings, **12 are discarded**: at those, no value of E_max
   reproduces Drake at all (5b, finding 3). A bisection that runs into its own
-  bound returns a boundary, not a fit, and a boundary is not a prediction. All
-  12 are fast metabolisers. The remaining **33 members** are what a range spans.
+  bound returns a boundary, not a fit, and a boundary is not a prediction. Nine
+  of them sit at the fastest half-life in the range (1.5 h); the other three
+  pair a fast 3 h half-life with the weakest affinity published (K_i = 45 µM).
+  The remaining **33 members** are what a range spans.
 - Body mass is deliberately *not* in the ensemble, and E_max is *not* re-fitted
   for it. The user told us their mass; a heavier person genuinely reaching a
   lower concentration is the model working, not uncertainty about it.
