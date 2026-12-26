@@ -57,6 +57,8 @@ jobs:
           files: |
             dist/Somnowl.exe
             dist/SomnowlSetup-${{ steps.ver.outputs.version }}.exe
+            docs/figures/demo/somnowl_demo.mp4
+            docs/figures/submission/poster.png
 
   # The owl itself is cross-platform; only "start with Windows" and the tray are not.
   # These jobs give macOS and Linux users something to double-click too.
