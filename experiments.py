@@ -81,7 +81,120 @@ def fig4_3am_school_night():
     fig.tight_layout(); fig.savefig(OUT / "4_3am_school_night.png", dpi=150); plt.close(fig)
 
 
+
+
+# --- figure 5: how far do the published parameter ranges move the prediction? ---------
+
+# Each entry: label, what to vary, (low, baseline, high), and where the range comes from.
+# Ranges are published inter-individual spreads, not guesses.
+SWEEPS = [
+    ("tau_r  build-up of S", "sleep", "tau_rise", (14.1, 18.18, 26.4), "Rusterholz 2010"),
+    ("t-half  caffeine", "caffeine", "half_life", (1.5, 5.0, 9.5), "IOM 2001"),
+    ("K_i  receptor affinity", "caffeine", "ki_um", (10.0, 20.0, 45.0), "Fredholm 2011"),
+    ("V  volume of distribution", "caffeine", "vd_per_kg", (0.6, 0.6, 0.72), "Lelo 1986, IOM 2001"),
+    ("body mass", "caffeine", "body_mass", (50.0, 60.0, 100.0), "user range"),
+]
+
+
+def _person(group, field, value, emax):
+    """A person with one parameter changed, H0/L0 re-solved, and the given emax."""
+    from dataclasses import replace as _replace
+    from somnowl.model.caffeine import CaffeineParams
+    from somnowl.model.sleep import SleepParams, calibrate
+    sp = calibrate(23.0, 7.0, SleepParams(**({field: value} if group == "sleep" else {})))
+    cp = CaffeineParams(**({field: value} if group == "caffeine" else {}))
+    return Person(sleep=sp, caffeine=_replace(cp, emax=emax))
+
+
+def _loss(person, dose):
+    """sleep_loss_minutes, but tolerant of a run where sleep never starts.
+
+    At extreme blockade the simulated person can stay awake past the whole 40 h
+    window, so next_crossing finds nothing and sleep_loss_minutes raises. That
+    is an unbounded loss, not an error.
+    """
+    try:
+        return sleep_loss_minutes(person, dose)
+    except AttributeError:
+        return float("inf")
+
+
+def _refit(group, field, value, target=60.0, steps=24):
+    """Re-fit emax to Drake 2013 for this parameter setting. Returns (emax, saturated).
+
+    saturated means the bisection ran into its own upper bound: within this
+    parameter setting, no blockade strength reproduces the calibration target,
+    so the returned emax is a boundary value and not a fit.
+    """
+    lo, hi = 0.0, 1.0
+    for _ in range(steps):
+        mid = (lo + hi) / 2
+        if _loss(_person(group, field, value, mid), Dose(17, 400)) < target:
+            lo = mid
+        else:
+            hi = mid
+    emax = (lo + hi) / 2
+    return emax, emax >= 0.95
+
+
+def fig5_sensitivity():
+    """Re-fit emax for every parameter setting, then predict an everyday dose.
+
+    The everyday dose is NOT part of the calibration, so this measures how much the
+    published spread in each parameter moves a genuine out-of-sample prediction.
+    """
+    rows = []
+    for label, group, field, (lo, base, hi), source in SWEEPS:
+        out = []
+        for v in (lo, base, hi):
+            e, sat = _refit(group, field, v)
+            out.append((v, e, _loss(_person(group, field, v, e), Dose(17, 100)), sat))
+        rows.append((label, source, out))
+        print(f"  {label:28} " + "  ".join(f"{v:g}->{m:.0f}min(emax {e:.2f}{'!' if s else ''})"
+                                           for v, e, m, s in out))
+
+    base_min = rows[0][2][1][2]
+    fig, axs = plt.subplots(1, 2, figsize=(12, 4.6), gridspec_kw=dict(width_ratios=[1.35, 1]))
+
+    ax = axs[0]
+    ys = range(len(rows))
+    for y, (label, source, out) in zip(ys, rows):
+        mins = [m for _, _, m, _ in out]
+        ax.plot([min(mins), max(mins)], [y, y], color="#5b4fa3", lw=7, solid_capstyle="round",
+                alpha=.85, zorder=2)
+        for v, e, m, sat in out:
+            ax.plot(m, y, "o", ms=9 if sat else 6, zorder=3,
+                    color="#e0a020" if sat else "#2c2550")
+    ax.axvline(base_min, color="#333", ls="--", lw=1, zorder=1)
+    ax.annotate(f"baseline {base_min:.0f} min", xy=(base_min, len(rows) - .35),
+                xytext=(4, 0), textcoords="offset points", fontsize=8, color="#333")
+    ax.set_yticks(list(ys), [f"{l}\n{s}" for l, s, _ in rows], fontsize=8)
+    ax.invert_yaxis()
+    ax.set_xlabel("predicted sleep lost from 100 mg at 17:00 (min)")
+    ax.set_title("Out-of-sample prediction across published parameter ranges", fontsize=10)
+    ax.set_xlim(0, max(max(m for _, _, m, _ in o) for _, _, o in rows) + 4)
+
+    ax = axs[1]
+    for y, (label, source, out) in zip(ys, rows):
+        es = [e for _, e, _, _ in out]
+        ax.plot([min(es), max(es)], [y, y], color="#7a93c4", lw=7, solid_capstyle="round", alpha=.85)
+        for v, e, m, sat in out:
+            ax.plot(e, y, "o", ms=9 if sat else 6,
+                    color="#e0a020" if sat else "#2c2550", zorder=3)
+    ax.axvline(0.32, color="#333", ls="--", lw=1)
+    ax.set_yticks(list(ys), [""] * len(rows))
+    ax.set_ylim(axs[0].get_ylim())  # same row order as the left panel
+    ax.set_xlim(0, 1.05)
+    ax.set_xlabel("E_max after re-fitting to Drake 2013")
+    ax.set_title("amber = fit saturates: target unreachable", fontsize=10)
+
+    for a in axs:
+        for s in ("top", "right"):
+            a.spines[s].set_visible(False)
+    fig.tight_layout(); fig.savefig(OUT / "5_sensitivity.png", dpi=150); plt.close(fig)
+
+
 if __name__ == "__main__":
-    for f in (fig1_baseline, fig2_club_mate, fig3_drake, fig4_3am_school_night):
+    for f in (fig1_baseline, fig2_club_mate, fig3_drake, fig4_3am_school_night, fig5_sensitivity):
         f()
         print("wrote", f.__name__)

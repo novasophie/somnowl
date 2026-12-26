@@ -167,6 +167,38 @@ the sleep gate from 23:02 to ≈23:54 and costs ≈23 minutes of sleep.
 risen from 0.45 to 0.50. The relief is entirely borrowed, and 39 % of receptors are
 blocked to produce it. That inversion is the project in one line.
 
+**The parameters were stress-tested, and that found two real limits.** Every
+parameter is a population average, so we swept each across its *published*
+inter-individual range, re-solving the thresholds and **re-fitting E_max from
+scratch at every setting**, then predicted a dose that is not part of the
+calibration (100 mg at 17:00).
+
+| varied | published range | out-of-sample prediction | re-fitted E_max |
+|---|---|---|---|
+| τ_r build-up of S | 14.1–26.4 h | 23–24 min | 0.30–0.35 |
+| caffeine t½ | 1.5–9.5 h | **11–26 min** | 0.23–**1.00** |
+| K_i | 10–45 µM | 20–28 min | **0.23–0.55** |
+| V | 0.6–0.72 L/kg | 22–23 min | 0.32–0.35 |
+| body mass | 50–100 kg | 21–25 min | 0.29–0.44 |
+
+The homeostatic side is reassuringly stable: τ_r varies by nearly a factor of two
+between people and the prediction moves by one minute. But two findings are
+genuine limitations we would not have seen by inspection:
+
+- **E_max and K_i are not separately identifiable.** One calibration point
+  constrains roughly their product. E_max = 0.32 means "the efficacy that makes
+  K_i = 20 µM reproduce Drake", not a measured property of caffeine.
+- **The calibration has a boundary of validity.** At t½ = 1.5 h — the fast end of
+  the human range — *no* value of E_max reproduces Drake's result at all. Four
+  half-lives have passed by bedtime, so in this model a dose 6 h before bed cannot
+  cost an hour. Either such fast metabolisers were not in Drake's sample, or the
+  active metabolites we do not model (paraxanthine) carry the effect. Somnowl's
+  calibration therefore describes people with average or slower clearance, and for
+  a fast metaboliser it overstates a late coffee — by 23 min against 11 min.
+
+Reporting this costs us a clean story and is the most useful thing in the project:
+it tells a user which part of the answer to trust.
+
 **Honest negative result.** We tried to infer each user's caffeine half-life from their
 own log and **deliberately dropped the feature**. A logged "going to sleep" is a
 lights-out time chosen by the user, not a measured sleep onset; habit, light and stress
@@ -180,7 +212,11 @@ estimate would have been noise presented as science. It is documented as a non-r
 Stated plainly, because a model whose limits are hidden is not a scientific artefact:
 
 - S is an abstract 0–1 quantity, not a measured adenosine concentration.
-- E_max is fitted to **one study** (n = 12) of light-to-moderate caffeine users.
+- E_max is fitted to **one study** (n = 12) of light-to-moderate caffeine users, and
+  it is not separately identifiable from K_i.
+- The calibration cannot be met at the fast end of the caffeine half-life range, so
+  the model overstates late-coffee effects for fast metabolisers.
+- Caffeine's active metabolites, above all paraxanthine, are not modelled.
 - One binding curve stands in for A1/A2A subtypes; adenosine competition and receptor
   up-regulation are not modelled.
 - Caffeine tolerance is an optional user-set scaling of E_max — a "what if", not a fitted
@@ -241,7 +277,7 @@ against data rather than leaving them optional; a macOS build; localisation.
 | Demo video | *(add the public video URL here)* — 2:21, with voiceover |
 | **One-page poster** | [`docs/figures/submission/poster.png`](figures/submission/poster.png) — A3, methods, results, limitations, references |
 | Cover image | [`docs/figures/submission/cover.png`](figures/submission/cover.png) — 1200x630 |
-| Figures | `docs/figures/` — baseline, hidden pressure, Drake comparison, the 3 a.m. night |
+| Figures | `docs/figures/` — baseline, hidden pressure, Drake comparison, the 3 a.m. night, **the sensitivity analysis** |
 | Calibration script | `fit_emax.py` |
 | Test suite | `tests/` (112 tests) |
 

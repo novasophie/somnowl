@@ -89,8 +89,18 @@ bedtime and measured sleep with polysomnography. Without being fitted to it, the
 also reproduces the study's direction: the closer to bedtime, the more sleep is lost
 (90 / 74 / 59 min).
 
-Full equations, every parameter with its source, validation and an honest list of
-limitations are in **[`docs/SCIENCE.md`](docs/SCIENCE.md)**.
+Every parameter is a population average, so we also swept each across its published
+inter-individual range and re-fitted the model from scratch at every setting. The
+everyday prediction barely moves (23-24 min as the sleep time constant varies by a
+factor of two), but the sweep found two real limits: E_max and K_i are not separately
+identifiable, and at the fast end of the caffeine half-life range the calibration
+cannot be met at all, so Somnowl overstates a late coffee for fast metabolisers.
+
+![sensitivity analysis](docs/figures/5_sensitivity.png)
+
+Full equations, every parameter with its source, the validation, the sensitivity
+analysis and an honest list of limitations are in
+**[`docs/SCIENCE.md`](docs/SCIENCE.md)**.
 
 ---
 

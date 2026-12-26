@@ -174,6 +174,53 @@ bedtimes. Habit, light and stress move bedtime far more than a 5 h vs 7 h
 half-life would. A few nights can't separate these, so a half-life
 suggestion would be noise dressed up as science.
 
+## 5b. How much do the parameters matter? (sensitivity analysis)
+
+Every parameter above is a population average, and several have a published
+inter-individual spread far wider than the average suggests. So: **how much does
+the model's answer depend on them?**
+
+`experiments.py` → `fig5_sensitivity` answers this without cheating. For each
+parameter it takes the published range, and at every setting it **re-solves H₀/L₀
+and re-fits E_max to Drake 2013 from scratch**, then predicts a dose that was never
+part of the calibration: 100 mg at 17:00. What moves is therefore a genuine
+out-of-sample prediction, not the fitted point.
+
+![sensitivity](figures/5_sensitivity.png)
+
+| varied | published range | out-of-sample prediction | re-fitted E_max |
+|---|---|---|---|
+| τ_r build-up of S | 14.1–26.4 h (Rusterholz 2010) | 23–24 min | 0.30–0.35 |
+| caffeine t½ | 1.5–9.5 h (IOM 2001) | **11–26 min** | 0.23–**1.00** |
+| K_i | 10–45 µM (Fredholm 2011) | 20–28 min | **0.23–0.55** |
+| V | 0.6–0.72 L/kg (Lelo 1986, IOM 2001) | 22–23 min | 0.32–0.35 |
+| body mass | 50–100 kg | 21–25 min | 0.29–0.44 |
+
+Three things come out of this, and two of them are limitations we would not have
+found by inspection.
+
+**1. The prediction is robust to the sleep parameters.** τ_r varies by nearly a
+factor of two between people, and the everyday prediction moves by one minute. The
+homeostatic side of the model is not where the uncertainty lives.
+
+**2. E_max and K_i are not separately identifiable.** Moving K_i across its
+published range pulls the re-fitted E_max from 0.23 to 0.55 while the prediction
+changes by only 8 minutes. One calibration point constrains roughly the *product*
+of affinity and efficacy, not each on its own. E_max = 0.32 should therefore be
+read as "the value that makes K_i = 20 µM reproduce Drake", not as a measured
+property of caffeine.
+
+**3. The calibration has a boundary of validity.** At t½ = 1.5 h, the fast end of
+the human range, **no value of E_max reproduces Drake's result at all** — the
+bisection runs into its upper bound (the amber markers). With caffeine cleared
+that quickly, four half-lives have passed by bedtime and 400 mg taken 6 h earlier
+simply cannot cost an hour of sleep in this model. Either such fast metabolisers
+were not represented in Drake's sample, or something the model omits (active
+metabolites such as paraxanthine, which Somnowl does not model) carries the effect.
+**Somnowl's calibration describes people with roughly average or slower caffeine
+clearance.** For a fast metaboliser the app will overstate the effect of a late
+coffee, and the figure says by how much: 23 min predicted against 11 min.
+
 ## 6. Limitations (honest list)
 
 * Process S is an abstract quantity (0–1), not a measured adenosine concentration.
@@ -181,7 +228,11 @@ suggestion would be noise dressed up as science.
   (no published dose–tolerance curve); receptor up-regulation is not modelled.
 * A single receptor-binding curve stands in for A1/A2A subtypes, and adenosine
   competition is ignored.
-* E_max is fitted to one study (n = 12) of light-to-moderate caffeine users.
+* E_max is fitted to one study (n = 12) of light-to-moderate caffeine users, and
+  it is not separately identifiable from K_i (section 5b).
+* The calibration cannot be met at the fast end of the caffeine half-life range
+  (section 5b), so the model overstates late-coffee effects for fast metabolisers.
+* Caffeine's active metabolites, above all paraxanthine, are not modelled.
 * The circadian process is a pure sinusoid by default (an optional skewed form
   exists, coefficients from secondary sources). Light exposure and phase
   shifts aren't modelled.
