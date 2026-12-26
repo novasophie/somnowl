@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "somnowl"
-version = "1.0.0"
+version = "1.1.0"
 description = "Desktop owl driven by the two-process model of sleep regulation and caffeine pharmacology"
 requires-python = ">=3.12"
 readme = "README.md"
