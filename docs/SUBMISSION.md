@@ -308,7 +308,7 @@ and the terms you accept at install.
 
 - **~2,900 lines of Python**, model fully separated from UI: `somnowl/model/` has no Qt
   import, so the science is testable in isolation.
-- **112 automated tests**, including a regression test asserting the Drake 2013
+- **126 automated tests**, including a regression test asserting the Drake 2013
   calibration still holds and a test proving step-size independence.
 - **Ships as a real product**: a Windows installer (per-user install, no admin rights) and
   a portable .exe, both built and tested by GitHub Actions on every version tag. It is not
@@ -388,28 +388,18 @@ PyInstaller, pytest. Installer: Inno Setup.
 
 ## AI tool disclosure
 
-Required by the competition rules, and given in full.
+**Tool used:** Anthropic's Claude (via Claude Code).
 
-**Tool used:** Anthropic's Claude (via Claude Code), as a coding and writing assistant
-throughout the project.
+**What we made ourselves:** the idea for Somnowl and the owl. We also directed the work and
+decided what to submit.
 
-**What AI was used for:** implementing and refactoring the Python code from our
-specifications; generating the owl's mood sprite variations from one hand-made base
-sprite via a script we directed; drafting and editing documentation, including parts of
-this submission text; locating and cross-checking candidate literature; and reviewing our
-own code for errors.
+**What AI did:** almost everything else. Claude wrote the code, tests and documentation,
+including this submission text. It also proposed the model design, parameters, calibration
+and validation checks, found the literature, generated the owl's mood variations from our
+base sprite with a script, and produced the other graphics and the demo video.
 
-**What we did ourselves:** the concept and the scientific framing; choosing the
-two-process model and the receptor-occupancy approach; selecting every published
-parameter and deciding which source to trust; designing the calibration against Drake et
-al. 2013; the decision to model true versus felt pressure as separate quantities; the
-decision to drop half-life inference as unsound; the product and interaction design; and
-verification that every number and citation in the documentation is correct.
-
-**Scientific-integrity note:** no data were generated, simulated or paraphrased by AI and
-presented as experimental results. Every figure in this submission is computed by the
-model code in this repository and reproducible with `python experiments.py`. Every
-citation was checked against the source; where we could not verify something — the
-per-subtype column assignment in the Fredholm table, and the skewed Process C
-coefficients, which we could confirm only in secondary sources — the documentation says
-so explicitly at the point where the value is used.
+**What this means for the science:** we have not independently checked every parameter and
+citation against the original papers. For Drapeau et al. 2006 and Landolt et al. 1995, the
+values are quoted from Drake et al. 2013, because we could not obtain the originals. The
+model results are computed by the code in the repository and can be reproduced with
+`python experiments.py`. They are not experimental data.
