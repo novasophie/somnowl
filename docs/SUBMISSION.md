@@ -151,6 +151,15 @@ point, with a conservative 60 min target, yields **E_max = 0.32**.
 
 ## Findings
 
+Two things are worth separating, because they fare differently.
+
+The **mechanism** — that caffeine blocks the receptor rather than clearing the molecule,
+so felt pressure and true pressure come apart — is textbook pharmacology, and it is what
+the app shows you. Nothing below touches it.
+
+The **quantities** the model puts on that mechanism are a different matter, and we tested
+them hard enough to break them. What follows reports the breaks first.
+
 **The model's main prediction is contradicted by the data, and that is the finding
 we lead with.** E_max was fitted only to the 6-hour condition, so the shape across the
 three timings is a genuine prediction. We checked it against the paper's own tables:
