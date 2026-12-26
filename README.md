@@ -8,7 +8,7 @@ Built for **NeuroQuest 2026: Exploring the Science of the Mind.**
 [![Release](https://img.shields.io/github/v/release/novasophie/somnowl)](https://github.com/novasophie/somnowl/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[▶ Watch the 2-minute demo](https://github.com/novasophie/somnowl/releases/latest)** ·
+**[▶ Watch the 2-minute demo](https://github.com/novasophie/somnowl/releases/latest/download/somnowl_demo.mp4)** ·
 **[The science in full](docs/SCIENCE.md)** ·
 **[One-page poster](docs/figures/submission/poster.png)** ·
 **[NeuroQuest write-up](docs/SUBMISSION.md)**
