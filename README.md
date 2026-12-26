@@ -226,7 +226,8 @@ You slept 23:00–07:00 and drink a 500 ml Club-Mate (100 mg) at 17:00.
 
 At 18:00 you feel *less* tired than at 16:00, even though your real pressure went up.
 The sleep gate moves from 23:00 to about **23:54**, and the model predicts roughly
-**23 minutes less sleep** if you can sleep in.
+**23 minutes less sleep** if you can sleep in. Those are the single best guesses, which
+is why the app itself shows this as **23:40–00:10** instead (see below).
 
 ![Club-Mate at 17:00](docs/figures/2_club_mate_hidden_pressure.png)
 
