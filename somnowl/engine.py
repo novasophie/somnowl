@@ -17,7 +17,7 @@ HORIZON_H = 24.0  # how far ahead read() looks
 #: has no answer before the horizon, so the range is open at the top.
 Span = tuple[datetime, datetime | None]
 
-#: (gate, caffeine clear, hidden pressure) ranges, as _spans returns them.
+#: (gate, caffeine clear, hidden pressure) ranges, as spans_for returns them.
 Spans = tuple["Span | None", "Span | None", "tuple[float, float] | None"]
 
 NO_SPANS: Spans = (None, None, None)
