@@ -344,14 +344,16 @@ def poster() -> Image.Image:
     split = 736
     panel(d, (M, y0, split, y1), "Result 2: where the model is wrong")
     fw = split - M - 8
-    fig = figure("3_drake_2013_comparison.png", fw)
+    fig = figure("3_drake_2013_comparison.png", fw - 60)
     fh = fig.height
-    im.paste(fig, (M + 4, y0 + 64))
+    im.paste(fig, (M + 34, y0 + 64))
     y = para(d, M + 26, y0 + 64 + fh + 8, split - M - 52, "<b>One parameter is fitted:</b> "
-             "<amber>E<sub>max</sub> = 0.32</amber>, from the 6 h dose of Drake et al. [8]. The gradient was "
-             "<b>not</b> fitted, and <b>the data do not show it</b>: all three times cost 1.1–1.2 h, and the "
-             "paper reports no differential effect. We tie the effect to the caffeine level at bedtime; "
-             "paraxanthine, which we do not model, plausibly carries it further.", 21, lead=1.24)
+             "<amber>E<sub>max</sub> = 0.32</amber>, from Drake's 6 h dose [8]. The gradient was "
+             "<b>not</b> fitted, and <b>the data do not show it</b>: all three times cost 1.1–1.2 h. "
+             "Paraxanthine, unmodelled, plausibly carries the effect further. So the app shows a "
+             "<b>range</b> over 33 re-fitted parameter sets, never one number — and against Drapeau "
+             "[10] <b>the whole range still misses</b>: a lower bound, not a confidence interval.",
+             21, lead=1.24)
     fits(y, y1 - 8, "result 2")
 
     # limitations + references
@@ -367,8 +369,8 @@ def poster() -> Image.Image:
                  "late coffee is overstated for fast metabolisers, 23 vs 11 min.",
                  "One binding curve stands in for A<sub>1</sub>/A<sub>2A</sub>; competition, up-regulation "
                  "and paraxanthine are not modelled.",
-                 "Half-life is not inferred; tolerance is a user-set “what if”.",
-                 "No light-driven phase shifts, no sleep stages, average-adult values [9]."):
+                 "Half-life is not inferred; tolerance is a user-set “what if”. No light-driven "
+                 "phase shifts, no sleep stages, average-adult values [9]."):
         d.rectangle((lx + 26, y + 10, lx + 32, y + 16), fill=AMBER)
         y = para(d, lx + 46, y, R - lx - 70, item, 21, lead=1.22) + 1
     fits(y, ly - 8, "limitations")
@@ -386,9 +388,10 @@ def poster() -> Image.Image:
             "Lelo A et al. (1986). <i>Br J Clin Pharmacol</i> 22(2):177–182.",
             "Fredholm BB et al. (2011). <i>Pharmacol Rev</i> 63(1):1–34, Table 4.",
             "Drake C et al. (2013). <i>J Clin Sleep Med</i> 9(11):1195–1200.",
-            "Rusterholz T, Dürr R, Achermann P (2010). <i>Sleep</i> 33(4):491–498."), 1):
+            "Rusterholz T, Dürr R, Achermann P (2010). <i>Sleep</i> 33(4):491–498.",
+            "Drapeau C et al. (2006). <i>J Sleep Res</i> 15(2):133–141, via [8]."), 1):
         put(d, (lx + 26, y + 17), f"{i}", "bold", 17, MUTED)
-        y = para(d, lx + 48, y, R - lx - 72, ref, 17, lead=1.3)
+        y = para(d, lx + 48, y, R - lx - 72, ref, 17, lead=1.17)
     fits(y, y1 - 8, "references")
 
     put(d, (M, H - 24), "Educational model, not a medical device.", "bold", 21, TEXT)

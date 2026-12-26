@@ -208,7 +208,7 @@ def scenes(app: QApplication) -> list[tuple[list[Image.Image], float, str]]:
         (7, 30, False, None, "07:30 - just woke up", "Sleep pressure is low after a full night, so the owl is happy."),
         (15, 30, False, None, "15:30 - afternoon", "Pressure builds the longer you are awake. The bar fills block by block."),
         (17, 30, True, None, "17:30 - a Club-Mate at 17:00", "Caffeine blocks adenosine receptors. The amber glow and checker show\n"
-                                                         "tiredness that is still there, just hidden. Sleep gate: 23:02 -> 23:54."),
+                                                         "hidden tiredness. Sleep gate: 23:02 -> 23:40-00:10, always a range."),
         (22, 0, True, None, "22:00 - evening", "Pressure is close to the sleep gate (H), so the owl gets sleepy."),
         (24, 30, True, None, "00:30 - still up", "Past the point where the model says you would fall asleep: grumpy."),
         (26, 30, True, DAY + timedelta(hours=25, minutes=45), "02:30 - asleep",
