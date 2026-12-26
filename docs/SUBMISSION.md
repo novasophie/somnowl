@@ -89,6 +89,12 @@ computes:
 - **your sleep gate** — the clock time at which the model says sleep becomes easy, and
   how far caffeine has pushed it back
 
+Every one of those times is shown as a **range, not a number** — the spread across a
+33-member parameter ensemble, with the single best guess demoted to a footnote. With no
+caffeine on board the range collapses to about a minute; add a late 100 mg and the sleep
+gate spreads over half an hour. The app is visibly less sure exactly when caffeine is
+what makes it unsure.
+
 The owl's mood *is* the model state: happy when rested, sleepy near the gate, grumpy past
 it, wired when caffeine is masking a noticeable amount of pressure, asleep when you are.
 A "Show my curves" window plots the last 36 h and 12 h ahead with a plain-language
@@ -243,6 +249,23 @@ genuine limitations we would not have seen by inspection:
 Reporting this costs us a clean story and is the most useful thing in the project:
 it tells a user which part of the answer to trust.
 
+**The range the app shows is a lower bound, and we can prove it.** Rather than put a
+single minute on screen, Somnowl shows the spread across a parameter ensemble: a grid
+over caffeine half-life, K_i and τ_r, with **E_max re-fitted to Drake at every member**
+so the same uncertainty is not counted twice, and the 12 settings where no E_max
+reproduces Drake thrown out rather than displayed. Running that ensemble over the
+out-of-sample studies shows what it is worth:
+
+| study | reported | single guess | full ensemble |
+|---|---|---|---|
+| Drake 2013 (the calibration point) | 60–71 min | 60 min | 59–61 min |
+| Landolt 1995 | "minimal" | 13 min | 5–32 min — covers it |
+| Drapeau 2006 | 25–30 min | 55 min | **45–70 min — misses it entirely** |
+
+Against Drapeau the whole range sits above the measurement. So the range is a lower
+bound on the uncertainty, not a confidence interval: the model's structural error
+exceeds its parameter spread. The app's chart key says exactly that, in those words.
+
 **Honest negative result.** We tried to infer each user's caffeine half-life from their
 own log and **deliberately dropped the feature**. A logged "going to sleep" is a
 lights-out time chosen by the user, not a measured sleep onset; habit, light and stress
@@ -259,6 +282,9 @@ Stated plainly, because a model whose limits are hidden is not a scientific arte
 - E_max is fitted to **one study** (n = 12) of light-to-moderate caffeine users, and
   it is not separately identifiable from K_i.
 - **The predicted dependence on when you drink is contradicted by that same study.**
+- **The range shown in the app covers parameter spread only.** Against one of the two
+  out-of-sample studies the whole range still misses the measured value, so it is a
+  lower bound on the uncertainty and not a confidence interval.
 - **The model overpredicts both out-of-sample studies we could check.** Its minutes are
   an upper bound.
 - The calibration cannot be met at the fast end of the caffeine half-life range, so
@@ -334,7 +360,8 @@ localisation.
 | Cover image | [`docs/figures/submission/cover.png`](figures/submission/cover.png) — 1200x630 |
 | Figures | `docs/figures/` — baseline, hidden pressure, Drake comparison, the 3 a.m. night, **the sensitivity analysis, the out-of-sample validation** |
 | Calibration script | `fit_emax.py` |
-| Test suite | `tests/` (112 tests) |
+| Ensemble behind every range | `tools/fit_ensemble.py` → `somnowl/model/ensemble.py`, re-checked in CI |
+| Test suite | `tests/` (122 tests) |
 
 ## References
 

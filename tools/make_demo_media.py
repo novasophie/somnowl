@@ -75,12 +75,16 @@ def screenshots() -> list[Path]:
     nudge = NudgeOverlay(pet.reading, lambda: None, lambda: None)
     nudge.resize(1280, 720)
     shots = {"pet": pet, "settings": SettingsDialog(log.settings, log=log),
-             "curves": CurvesDialog(log), "weekly": WeeklyDialog(log, now=now), "nudge": nudge}
+             "curves": CurvesDialog(log, now=now), "weekly": WeeklyDialog(log, now=now), "nudge": nudge}
     paths = []
+    # Dialogs that size themselves (a chart needs room) keep their own size;
+    # adjustSize would shrink them until the legend sat on the axis labels.
+    SELF_SIZED = {"nudge", "curves", "weekly"}
     for name, w in shots.items():
         w.show()
         app.processEvents()
-        w.adjustSize() if name != "nudge" else None
+        if name not in SELF_SIZED:
+            w.adjustSize()
         app.processEvents()
         path = OUT / f"{name}.png"
         w.grab().save(str(path))

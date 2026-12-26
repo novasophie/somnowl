@@ -49,11 +49,29 @@ class PetWindow(QWidget):
 
         self.timer = QTimer(self, interval=30_000, timeout=self.refresh)
         self.timer.start()
+        self._spans, self._spans_at = engine.NO_SPANS, None
         self.refresh()
 
     # ---- state -------------------------------------------------------
+    #: The ensemble ranges cost about ten plain readings, and move by a minute
+    #: or two an hour, so they are reused between refreshes rather than redone
+    #: every 30 s: the owl animates on its own timer and would stutter.
+    SPAN_MAX_AGE = timedelta(minutes=5)
+
+    def _spans_stale(self, r: engine.Reading) -> bool:
+        if self._spans_at is None or r.now - self._spans_at > self.SPAN_MAX_AGE:
+            return True
+        span, gate = self._spans[0], r.gate_opens
+        if span is None or gate is None:
+            return False
+        low, high = span
+        return not (low <= gate and (high is None or gate <= high))  # drifted outside
+
     def refresh(self):
-        self.reading = engine.read(self.log)
+        r = engine.read(self.log, spans=False)
+        if self._spans_stale(r):
+            self._spans, self._spans_at = engine.spans_for(self.log, r.now), r.now
+        self.reading = r.with_spans(self._spans)
         self.owl.set_reading(self.reading)
         self._apply_owl_scale()  # picks up a size changed in the Settings dialog
         st = self.reading.state
@@ -66,6 +84,7 @@ class PetWindow(QWidget):
 
     def _commit(self):
         self.log.save()
+        self._spans_at = None  # the log changed: the ranges are about to be wrong
         self.refresh()
 
     # ---- owl size ----------------------------------------------------
@@ -514,6 +533,7 @@ def main():
         BrokenLogDialog(log.broken).exec()
     if not (data_dir() / "log.json").exists():
         Onboarding(log).exec()
+        win._spans_at = None  # onboarding just set the schedule the ranges rest on
         win.refresh()
         from .tour import Tour
         Tour().exec()  # first run only; the menu's "Basics tour…" replays it

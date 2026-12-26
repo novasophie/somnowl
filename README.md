@@ -111,8 +111,25 @@ cannot be met at all, so Somnowl overstates a late coffee for fast metabolisers.
 
 ![sensitivity analysis](docs/figures/5_sensitivity.png)
 
+### The app shows a range, not a number
+
+Because of that sweep, Somnowl does not put a single minute on screen. Every time it
+names a moment it shows the range across a 33-member parameter ensemble spanning the
+published spread of caffeine half-life, receptor affinity and the build-up rate of
+sleep pressure, with **E_max re-fitted to Drake 2013 at every member** so the range
+does not count the same uncertainty twice. Settings where no E_max reproduces Drake
+are thrown out rather than shown as predictions.
+
+With no caffeine on board the range collapses to about a minute. Add a late 100 mg
+and the sleep gate spreads over half an hour — the app gets visibly less sure exactly
+when caffeine is what makes it unsure.
+
+It is a lower bound on the uncertainty, not a confidence interval: against Drapeau
+2006, a study the model was never fitted to, the entire range still misses the
+measured answer. The app says so where it draws the range.
+
 Full equations, every parameter with its source, the validation, the sensitivity
-analysis and an honest list of limitations are in
+analysis, how the ensemble is built and an honest list of limitations are in
 **[`docs/SCIENCE.md`](docs/SCIENCE.md)**.
 
 ---
@@ -266,10 +283,11 @@ effect on felt pressure, but the true pressure underneath is the same. See
 
 ```bash
 python fit_emax.py                 # fits E_max to Drake et al. 2013
-python experiments.py              # regenerates docs/figures/1-4
+python tools/fit_ensemble.py       # re-fits the 33-member ensemble behind every range shown
+python experiments.py              # regenerates docs/figures/1-6
 python tools/make_demo_media.py    # mood GIF + window screenshots in docs/figures/demo/
 python tools/make_owl_sprites.py   # regenerates every owl frame from tools/owl_idle_src.png
-pytest                             # 112 tests: model, calibration, storage, every window
+pytest                             # 122 tests: model, calibration, ensemble, storage, every window
 ```
 
 ## Build the .exe

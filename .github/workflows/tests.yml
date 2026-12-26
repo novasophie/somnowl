@@ -40,3 +40,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python fit_emax.py
+
+      - name: Check the baked parameter ensemble is still the current re-fit
+        if: runner.os == 'Linux'  # pure model code: one platform is enough, and it takes ~20 s
+        run: python tools/fit_ensemble.py --check

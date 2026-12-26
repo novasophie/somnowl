@@ -34,8 +34,22 @@ def test_caffeine_active_names_when_it_comes_back():
     r = read(log, now)
     text = plain_summary(r)
     _ok(text)
-    assert "hiding" in text and r.caffeine_clear.strftime("%H:%M") in text
-    assert r.gate_opens.strftime("%H:%M") in text
+    assert "hiding" in text
+    # the times are given as ensemble ranges, so the range is what has to show up
+    assert r.clear_span[0].strftime("%H:%M") in text
+    assert r.gate_span[0].strftime("%H:%M") in text
+
+
+def test_ranges_are_explained_but_only_when_shown():
+    now = datetime(2026, 12, 12, 16, 0)
+    log = Log()
+    log.add_drink(100, "Coffee", now - timedelta(minutes=30))
+    ranged = plain_summary(read(log, now))
+    assert "between" in ranged or "earliest" in ranged
+    assert "no single time would be honest" in ranged
+    # with the ensemble switched off there is no range, so nothing to explain
+    plain = plain_summary(read(log, now, spans=False))
+    assert "no single time would be honest" not in plain
 
 
 def test_past_the_gate_says_bed():

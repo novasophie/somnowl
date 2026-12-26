@@ -40,3 +40,23 @@ def plot_states(ax, states: list[State], x: Callable[[float], object] = lambda t
         ax.spines[side].set_visible(False)
     if legend:
         ax.legend(loc="upper left", fontsize=8, frameon=False, ncol=2)
+
+
+def plot_envelope(ax, runs: list[list[State]], x: Callable[[float], object] = lambda t: t, *,
+                  attr: str = "s_felt", color: str = C_FELT, alpha: float = .18,
+                  label: str | None = None) -> None:
+    """Shade the spread of one quantity across runs of the parameter ensemble.
+
+    Both the curve and the threshold it has to reach move with the parameters,
+    so a reader who sees only one of them shaded would misread where they
+    cross. Call this for each curve that moves.
+
+    Every run has to be sampled on the same time grid, which is what you get
+    from simulate() calls that share t0, t1 and dt.
+    """
+    if len(runs) < 2:
+        return
+    ts = [x(s.t) for s in runs[0]]
+    lo = [min(getattr(r[i], attr) for r in runs) for i in range(len(ts))]
+    hi = [max(getattr(r[i], attr) for r in runs) for i in range(len(ts))]
+    ax.fill_between(ts, lo, hi, color=color, alpha=alpha, lw=0, label=label, zorder=1)

@@ -286,6 +286,57 @@ at the single point it is anchored to. We keep the conservative 60 min target an
 state the measured value here. That is a judgement call, and this paragraph exists
 so a reader can disagree with it.
 
+## 5d. What the app shows: a range, not a number
+
+Sections 5b and 5c establish that a single predicted minute is not something
+this model can honestly produce. So the app does not show one. Every time
+Somnowl names a moment — when the sleep gate opens, when caffeine drops below
+10%, how much pressure is hidden right now — it shows the **range over a
+parameter ensemble**, with the single best guess demoted to a footnote.
+
+**How the ensemble is built** (`tools/fit_ensemble.py` → `somnowl/model/ensemble.py`):
+
+- A grid over the three parameters 5b found to move the sleep gate: caffeine
+  half-life (1.5–9.5 h), K_i (10–45 µM) and τ_r (14.1–26.4 h).
+- At **every** grid point, H₀/L₀ are re-solved and **E_max is re-fitted to Drake
+  2013 from scratch**. This is not optional. Because E_max and K_i are not
+  separately identifiable (5b, finding 2), a range built without re-fitting
+  would count the same uncertainty twice and come out far too wide.
+- Of the 45 settings, **12 are discarded**: at those, no value of E_max
+  reproduces Drake at all (5b, finding 3). A bisection that runs into its own
+  bound returns a boundary, not a fit, and a boundary is not a prediction. All
+  12 are fast metabolisers. The remaining **33 members** are what a range spans.
+- Body mass is deliberately *not* in the ensemble, and E_max is *not* re-fitted
+  for it. The user told us their mass; a heavier person genuinely reaching a
+  lower concentration is the model working, not uncertainty about it.
+
+The ensemble is fitted offline and baked into a generated file, because one
+re-fit takes about 0.4 s and the owl refreshes every 30 seconds. CI re-runs the
+fit and fails if the baked table has drifted.
+
+**What this buys.** With no caffeine on board the range collapses to about a
+minute, because `calibrate()` re-solves the thresholds against the user's own
+bedtime and absorbs nearly all of τ_r. Add a late 100 mg and the sleep gate
+spreads over roughly half an hour. The app therefore gets *visibly* less certain
+exactly when caffeine is what makes it uncertain.
+
+**What this does not buy, and the honest test.** The range covers spread in the
+parameters. It does not cover error in the model's *structure*, and we can show
+that the difference matters. Running the ensemble over the two out-of-sample
+studies from 5c:
+
+| study | reported | Somnowl, single guess | Somnowl, full ensemble |
+|---|---|---|---|
+| Drake 2013 (the calibration point) | 60–71 min | 60 min | 59–61 min |
+| Landolt 1995 | "minimal" | 13 min | 5–32 min — covers it |
+| Drapeau 2006 | 25–30 min | 55 min | **45–70 min — misses it entirely** |
+
+Against Drapeau the *whole range* sits above the measurement. So the range is a
+**lower bound on the uncertainty, not a confidence interval**: it says "at least
+this uncertain", and on at least one independent test the model is wrong by more
+than its own range admits. The app's wording is chosen to claim no more than
+that, and the chart key says so outright.
+
 ## 6. Limitations (honest list)
 
 * Process S is an abstract quantity (0–1), not a measured adenosine concentration.
