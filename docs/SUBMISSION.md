@@ -5,6 +5,28 @@ Creativity 25%, Potential Impact 20%, Execution & Quality 15%, Presentation 10%.
 
 ---
 
+## Filling in the Devpost form
+
+Field by field. Everything below this section is the body text.
+
+| Devpost field | What to put in |
+|---|---|
+| **Project name** | `Somnowl` |
+| **Elevator pitch** (200 char max) | *A desktop owl that runs Borbely's two-process sleep model and caffeine pharmacokinetics on your own log, and shows you the sleep pressure caffeine is hiding instead of removing.* (177 characters) |
+| **Project details** | Everything from "Scientific background" to the end of this file. Devpost takes Markdown, so it can be pasted as is. |
+| **Built with** | `python` `pyside6` `qt` `matplotlib` `numpy` `pillow` `pyinstaller` `pytest` `inno-setup` `github-actions` `computational-neuroscience` |
+| **Try it out links** | `https://github.com/novasophie/somnowl` and `https://github.com/novasophie/somnowl/releases/latest` |
+| **Video demo link** | The public URL of `docs/figures/demo/somnowl_demo.mp4` after uploading it. **Required field in practice: judges watch this first.** |
+| **Image gallery** | `docs/figures/submission/cover.png` first, then `poster.png`, then the figures from `docs/figures/` |
+| **Team members** | Everyone who worked on it must be added before the deadline, or they get no award. |
+
+**Before pressing submit, check:**
+
+- [ ] The video is uploaded somewhere public and the link works in a private window
+- [ ] The AI disclosure section below is present and still accurate for how you worked
+- [ ] Team members are all listed
+- [ ] The repository is public and the latest release has its files attached
+
 ## Project title
 
 **Somnowl — the desktop owl that knows when caffeine is lying to you**
@@ -183,7 +205,8 @@ and the terms you accept at install.
   code-signed, which the README says plainly rather than hiding behind the SmartScreen
   warning.
 - **Fully reproducible**: `python fit_emax.py` refits the parameter, `python
-  experiments.py` regenerates every figure, `python tools/make_owl_sprites.py`
+  experiments.py` regenerates every figure, `python tools/make_submission_assets.py`
+  rebuilds the poster and cover, `python tools/make_owl_sprites.py`
   regenerates every owl frame from one source sprite.
 - **Private by construction**: no accounts, no network code, no telemetry. The log is one
   JSON file on your own disk.
@@ -215,7 +238,9 @@ against data rather than leaving them optional; a macOS build; localisation.
 | Source code | https://github.com/novasophie/somnowl |
 | **Full scientific write-up** | [`docs/SCIENCE.md`](SCIENCE.md) — equations, parameters, sources, validation, limitations |
 | Download (Windows installer + portable) | https://github.com/novasophie/somnowl/releases/latest |
-| Demo video | *(add the public video URL here)* |
+| Demo video | *(add the public video URL here)* — 2:21, with voiceover |
+| **One-page poster** | [`docs/figures/submission/poster.png`](figures/submission/poster.png) — A3, methods, results, limitations, references |
+| Cover image | [`docs/figures/submission/cover.png`](figures/submission/cover.png) — 1200x630 |
 | Figures | `docs/figures/` — baseline, hidden pressure, Drake comparison, the 3 a.m. night |
 | Calibration script | `fit_emax.py` |
 | Test suite | `tests/` (112 tests) |

@@ -51,7 +51,9 @@ def test_autostart_command_runs_the_module():
     from pathlib import Path
     from somnowl import autostart
     exe, flag, code, root = shlex.split(autostart.command(), posix=False)
-    assert "pythonw" in exe.lower() and flag == "-c" and "run_module('somnowl'" in code
+    if sys.platform == "win32":  # pythonw.exe keeps the console window away at login
+        assert "pythonw" in exe.lower()
+    assert flag == "-c" and "run_module('somnowl'" in code
     # same code, but only check somnowl is importable from anywhere (login starts in System32)
     probe = code.strip('"').replace("runpy.run_module('somnowl', run_name='__main__')",
                                     "sys.exit(__import__('importlib.util').util.find_spec('somnowl') is None)")

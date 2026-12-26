@@ -10,6 +10,7 @@ Built for **NeuroQuest 2026: Exploring the Science of the Mind.**
 
 **[▶ Watch the 2-minute demo](https://github.com/novasophie/somnowl/releases/latest)** ·
 **[The science in full](docs/SCIENCE.md)** ·
+**[One-page poster](docs/figures/submission/poster.png)** ·
 **[NeuroQuest write-up](docs/SUBMISSION.md)**
 
 ![The owl's six moods](docs/figures/demo/owl_moods.gif)
