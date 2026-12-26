@@ -4,11 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "somnowl"
-version = "0.1.0"
+version = "1.0.0"
 description = "Desktop owl driven by the two-process model of sleep regulation and caffeine pharmacology"
 requires-python = ">=3.12"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "novasophie" }]
+keywords = ["neuroscience", "sleep", "caffeine", "two-process-model", "desktop-pet"]
 dependencies = ["PySide6>=6.7", "matplotlib>=3.8"]
+
+[project.urls]
+Homepage = "https://github.com/novasophie/somnowl"
+Science = "https://github.com/novasophie/somnowl/blob/main/docs/SCIENCE.md"
 
 [project.scripts]
 somnowl = "somnowl.pet.app:main"

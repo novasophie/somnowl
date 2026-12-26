@@ -52,7 +52,7 @@ C(t) = F·D·k_a / (V·(k_a − k_e)) · (e^(−k_e·t) − e^(−k_a·t)), with
 | V | 0.6 L/kg × body mass | measured V_ss 0.63–0.72 L/kg (Lelo et al. 1986); IOM 2001 gives 0.7 L/kg. 0.6 sits slightly low, so modelled concentrations run ≈5–20 % high |
 | F | 1 | oral caffeine is essentially fully absorbed |
 
-Check: 100 mg in a 60 kg person peaks at ≈2.6 mg/L (≈13 µM).
+Check: 100 mg in a 60 kg person peaks at ≈2.5 mg/L (≈13 µM) after ≈45 min.
 
 ## 3. Caffeine: what it does to the brain
 
@@ -92,7 +92,11 @@ more sleep is lost (90 / 74 / 59 min for 0 / 3 / 6 h; figure 3).
    drains overnight to the wake gate at 07:00.
 2. **Club-Mate at 17:00 (100 mg)**: felt pressure drops after the drink while
    true pressure keeps rising. The sleep gate is reached ~53 min later, and
-   the model predicts ~23 min less total sleep when waking is free.
+   the model predicts ~23 min less total sleep when waking is free. (This figure
+   runs free from a steady-state start. Driven from a logged night instead, as
+   the app does it, the same scenario gives 52 min: the gate falls at 23:02
+   without the drink and 23:54 with it. The one-minute difference comes from the
+   two starting conditions, not from an error in either.)
 3. **Drake 2013 comparison**: model predictions for 400 mg at 0/3/6 h.
 4. **The 3 AM owl**: energy drink at 22:00, bed at 03:00, alarm at 07:00. The
    next day starts with much higher pressure than after a normal night, and

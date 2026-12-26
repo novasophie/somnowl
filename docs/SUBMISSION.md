@@ -1,0 +1,270 @@
+# NeuroQuest 2026 submission — Somnowl
+
+*Ready to paste into Devpost. Judging weights: Scientific Accuracy 30%, Innovation &
+Creativity 25%, Potential Impact 20%, Execution & Quality 15%, Presentation 10%.*
+
+---
+
+## Project title
+
+**Somnowl — the desktop owl that knows when caffeine is lying to you**
+
+## Tagline
+
+A pixel-art desktop pet that runs Borbély's two-process model of sleep regulation and
+caffeine pharmacokinetics on your own log, and shows you the sleep pressure caffeine is
+hiding rather than removing.
+
+---
+
+## Scientific background
+
+Two mechanisms decide when you feel sleepy.
+
+**Homeostatic pressure (Process S).** While you are awake, adenosine accumulates in the
+brain. Acting mainly at A1 and A2A receptors, it suppresses arousal-promoting circuits,
+and sleep clears it again. In Borbély's two-process model (Borbély 1982; Daan, Beersma &
+Borbély 1984), this is abstracted as a quantity S that rises exponentially while awake
+and decays exponentially while asleep. Its physiological correlate is EEG slow-wave
+activity in NREM sleep.
+
+**Circadian timing (Process C).** A roughly 24-hour rhythm from the suprachiasmatic
+nucleus modulates two thresholds: an upper gate H, at which sleep begins, and a lower
+gate L, at which waking occurs. Sleep timing emerges from where S meets these gates.
+
+**Where caffeine enters.** Caffeine is a competitive antagonist at adenosine receptors.
+This is the pharmacological fact the whole project is built around, and it has a
+consequence most people never see: caffeine does not clear adenosine and does not reduce
+sleep pressure. It blocks the receptors that report it. The pressure keeps building
+underneath, invisible, and returns as the caffeine is eliminated.
+
+## Motivation
+
+Ask a student at 1 a.m. why they are still awake and the answer is usually "I'm not
+tired yet." That sentence is a measurement error. They are reporting receptor occupancy,
+not physiological state.
+
+Sleep-tracking apps do not fix this. They record what already happened — you slept badly,
+here is a score — and they treat caffeine as a logged habit rather than as a
+pharmacological intervention with a predictable, quantifiable effect on tonight.
+
+We wanted the invisible variable made visible, in real time, in a form you cannot ignore:
+not a chart you open deliberately, but a creature sitting on your desktop whose mood is
+the model's output. The scientific question driving the build was concrete: **given only
+a self-reported log of drinks and sleep, can a published, parameterised model tell a user
+something true and non-obvious about their own nervous system right now?**
+
+## What it does
+
+A small pixel-art owl lives in the corner of the screen. You tell it when you drink
+something with caffeine and when you sleep or wake. From that log it continuously
+computes:
+
+- **S** — true homeostatic sleep pressure
+- **S_felt** — the pressure you can actually perceive, after receptor blockade
+- **hidden = S − S_felt** — the gap, drawn as an amber glow around the owl
+- **receptor occupancy** — the fraction of adenosine receptors currently blocked
+- **your sleep gate** — the clock time at which the model says sleep becomes easy, and
+  how far caffeine has pushed it back
+
+The owl's mood *is* the model state: happy when rested, sleepy near the gate, grumpy past
+it, wired when caffeine is masking a noticeable amount of pressure, asleep when you are.
+A "Show my curves" window plots the last 36 h and 12 h ahead with a plain-language
+summary. After a set hour a full-screen card asks you to go to bed, with a snooze that
+unlocks only after 10 seconds — annoying on purpose, never a trap.
+
+The point is the amber glow. It is the number nobody has ever shown you about yourself.
+
+## Methodology
+
+Three layers, each with sourced parameters. Full equations, every value with its
+citation, and the validation are in [`docs/SCIENCE.md`](SCIENCE.md).
+
+**1. Two-process model.** Exact exponential solutions, so results are independent of step
+size (regression-tested):
+
+```
+awake:   S(t+Δt) = 1 − (1 − S(t))·e^(−Δt/τ_r)
+asleep:  S(t+Δt) = S(t)·e^(−Δt/τ_d)
+C(t) = sin(2π(t − φ)/24)
+H(t) = H₀ + a·C(t)      L(t) = L₀ + a·C(t)
+```
+
+τ_r = 18.18 h, τ_d = 4.2 h, a = 0.12 (Daan et al. 1984); φ = 11 h places the circadian
+minimum near 05:00, close to the core-body-temperature minimum. H₀ and L₀ are not
+hand-tuned: they are **solved analytically** so that the user's own stated bedtime and
+wake time form a stable cycle of the model.
+
+**2. Caffeine pharmacokinetics.** One-compartment model with first-order absorption and
+elimination, the form that best describes population data (Seng et al. 2009):
+
+```
+C(t) = F·D·k_a / (V·(k_a − k_e)) · (e^(−k_e·t) − e^(−k_a·t)),   k_e = ln2 / t½
+```
+
+t½ = 5 h by default and user-adjustable, because it genuinely ranges from about 1.5 to
+9.5 h between people (IOM 2001); k_a = 4.94 h⁻¹ gives a peak at ≈45 min; V = 0.6 L/kg ×
+body mass. Sanity check: 100 mg in a 60 kg person peaks at ≈2.5 mg/L ≈ 13 µM, ≈45 min after the drink.
+
+**3. Receptor occupancy — the layer that makes the point.**
+
+```
+occupancy = c / (c + K_i),  K_i = 20 µM
+S_felt = S · (1 − E_max · occupancy)
+```
+
+K_i = 20 µM is one effective affinity standing in for several subtypes; human caffeine
+K_i values span roughly 10–45 µM (Fredholm et al. 2011, Table 4). **S itself is never
+modified.** Only perception is. Sleep onset is driven by S_felt crossing H, which is why
+caffeine delays the gate while the underlying debt keeps accruing.
+
+**Calibration.** The model has exactly **one free parameter**, E_max, the maximum
+fraction of sleep pressure caffeine can mask. It is not guessed. Drake et al. (2013) gave
+400 mg of caffeine 0, 3 or 6 h before habitual bedtime in a blinded crossover study with
+polysomnography, and found that even the 6-hour dose cut objectively measured sleep by
+more than an hour. Bisection against that single data point (`fit_emax.py`) yields
+**E_max = 0.32**.
+
+## Findings
+
+**It reproduces a result it was not fitted to.** E_max was fitted only to the 6-hour
+condition. The model then independently predicts the study's full dose-timing gradient —
+the closer to bedtime, the more sleep is lost:
+
+| 400 mg taken | Model predicts |
+|---|---|
+| at bedtime | 90 min lost |
+| 3 h before bed | 74 min lost |
+| 6 h before bed | 59 min lost |
+
+**Everyday doses are not harmless.** A single 500 ml Club-Mate (100 mg) at 17:00 pushes
+the sleep gate from 23:02 to ≈23:54 and costs ≈23 minutes of sleep.
+
+**The counter-intuitive one.** In that scenario the model says you feel *less* tired at
+18:00 (S_felt 0.44) than you did at 16:00 (S_felt 0.45) — while your true pressure has
+risen from 0.45 to 0.50. The relief is entirely borrowed, and 39 % of receptors are
+blocked to produce it. That inversion is the project in one line.
+
+**Honest negative result.** We tried to infer each user's caffeine half-life from their
+own log and **deliberately dropped the feature**. A logged "going to sleep" is a
+lights-out time chosen by the user, not a measured sleep onset; habit, light and stress
+move bedtime far more than a 5 h versus 7 h half-life would; and the thresholds are
+calibrated from those same bedtimes. A few nights cannot separate these effects, so the
+estimate would have been noise presented as science. It is documented as a non-result in
+`SCIENCE.md` §5 rather than shipped.
+
+## Limitations
+
+Stated plainly, because a model whose limits are hidden is not a scientific artefact:
+
+- S is an abstract 0–1 quantity, not a measured adenosine concentration.
+- E_max is fitted to **one study** (n = 12) of light-to-moderate caffeine users.
+- One binding curve stands in for A1/A2A subtypes; adenosine competition and receptor
+  up-regulation are not modelled.
+- Caffeine tolerance is an optional user-set scaling of E_max — a "what if", not a fitted
+  value, because no study we found gives a single dose–tolerance number.
+- The circadian process is a pure sinusoid by default. An optional skewed five-harmonic
+  form exists, but its coefficients were verified only in secondary sources, which the
+  documentation states at the point of use.
+- No light-driven phase shifts, no sleep stages, average-adult parameters.
+- Somnowl measures nothing about your body. It only knows what you type.
+
+**It is an educational model, not a medical device.** That line is in the app, the README
+and the terms you accept at install.
+
+## Execution
+
+- **~2,900 lines of Python**, model fully separated from UI: `somnowl/model/` has no Qt
+  import, so the science is testable in isolation.
+- **112 automated tests**, including a regression test asserting the Drake 2013
+  calibration still holds and a test proving step-size independence.
+- **Ships as a real product**: a Windows installer (per-user install, no admin rights) and
+  a portable .exe, both built and tested by GitHub Actions on every version tag. It is not
+  code-signed, which the README says plainly rather than hiding behind the SmartScreen
+  warning.
+- **Fully reproducible**: `python fit_emax.py` refits the parameter, `python
+  experiments.py` regenerates every figure, `python tools/make_owl_sprites.py`
+  regenerates every owl frame from one source sprite.
+- **Private by construction**: no accounts, no network code, no telemetry. The log is one
+  JSON file on your own disk.
+
+## Potential impact
+
+Caffeine is the most widely used psychoactive substance on earth and the one whose
+mechanism is most widely misunderstood. "It doesn't affect me" is the standard belief;
+Drake et al. measured otherwise, with polysomnography, in people who felt fine.
+
+Somnowl targets exactly that gap, for the population that lives in it — students pulling
+late nights. It is free, offline, private, and runs on a laptop the user already owns. It
+teaches one mechanism properly rather than many vaguely, and it teaches it at the moment
+of decision: when you are reaching for the 17:00 coffee, not in a chapter you read weeks
+earlier.
+
+Because the model layer is a dependency-free Python package with cited parameters and
+tests, it is also reusable on its own for teaching the two-process model.
+
+## What's next
+
+Light-driven circadian phase shifts; validation of the inertia and tolerance extensions
+against data rather than leaving them optional; a macOS build; localisation.
+
+## Project materials
+
+| What | Where |
+|---|---|
+| Source code | https://github.com/novasophie/somnowl |
+| **Full scientific write-up** | [`docs/SCIENCE.md`](SCIENCE.md) — equations, parameters, sources, validation, limitations |
+| Download (Windows installer + portable) | https://github.com/novasophie/somnowl/releases/latest |
+| Demo video | *(add the public video URL here)* |
+| Figures | `docs/figures/` — baseline, hidden pressure, Drake comparison, the 3 a.m. night |
+| Calibration script | `fit_emax.py` |
+| Test suite | `tests/` (112 tests) |
+
+## References
+
+1. Borbély AA (1982). A two process model of sleep regulation. *Human Neurobiology* 1:195–204.
+2. Daan S, Beersma DGM, Borbély AA (1984). Timing of human sleep: recovery process gated by a circadian pacemaker. *Am J Physiol* 246:R161–R178.
+3. Drake C, Roehrs T, Shambroom J, Roth T (2013). Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. *J Clin Sleep Med* 9(11):1195–1200.
+4. Fredholm BB, IJzerman AP, Jacobson KA, Linden J, Müller CE (2011). IUPHAR LXXXI. Nomenclature and classification of adenosine receptors: an update. *Pharmacol Rev* 63(1):1–34.
+5. Seng KY et al. (2009). Population pharmacokinetics of caffeine in healthy male adults. *J Clin Pharm Ther* 34(1):103–114.
+6. Lelo A, Birkett DJ, Robson RA, Miners JO (1986). Comparative pharmacokinetics of caffeine and its primary demethylated metabolites. *Br J Clin Pharmacol* 22(2):177–182.
+7. Institute of Medicine (2001). *Caffeine for the Sustainment of Mental Task Performance.*
+8. Sasaki S et al. (2021). PBPK models of caffeine and paraxanthine. *J Pharm Health Care Sci* 7.
+9. Rusterholz T, Dürr R, Achermann P (2010). Inter-individual differences in the dynamics of sleep homeostasis. *Sleep* 33(4):491–498.
+10. Achermann P, Werth E, Dijk DJ, Borbély AA (1995). Time course of sleep inertia after nighttime and daytime sleep episodes. *Arch Ital Biol* 134(1):109–119.
+11. Jewett ME et al. (1999). Time course of sleep inertia dissipation in human performance and alertness. *J Sleep Res* 8(1):1–8.
+12. Bonnet MH, Arand DL (1992). Caffeine use as a model of acute and chronic insomnia. *Sleep* 15(6).
+13. Weibel J et al. (2021). The impact of daily caffeine intake on nighttime sleep in young adult men. *Sci Rep* 11.
+14. EFSA NDA Panel (2015). Scientific opinion on the safety of caffeine. *EFSA Journal* 13(5):4102. (caffeine content of drinks)
+
+Full reference list with links: [`docs/SCIENCE.md#references`](SCIENCE.md#references).
+Font: Pixelify Sans (SIL OFL 1.1). Libraries: PySide6, Matplotlib, NumPy, Pillow,
+PyInstaller, pytest. Installer: Inno Setup.
+
+## AI tool disclosure
+
+Required by the competition rules, and given in full.
+
+**Tool used:** Anthropic's Claude (via Claude Code), as a coding and writing assistant
+throughout the project.
+
+**What AI was used for:** implementing and refactoring the Python code from our
+specifications; generating the owl's mood sprite variations from one hand-made base
+sprite via a script we directed; drafting and editing documentation, including parts of
+this submission text; locating and cross-checking candidate literature; and reviewing our
+own code for errors.
+
+**What we did ourselves:** the concept and the scientific framing; choosing the
+two-process model and the receptor-occupancy approach; selecting every published
+parameter and deciding which source to trust; designing the calibration against Drake et
+al. 2013; the decision to model true versus felt pressure as separate quantities; the
+decision to drop half-life inference as unsound; the product and interaction design; and
+verification that every number and citation in the documentation is correct.
+
+**Scientific-integrity note:** no data were generated, simulated or paraphrased by AI and
+presented as experimental results. Every figure in this submission is computed by the
+model code in this repository and reproducible with `python experiments.py`. Every
+citation was checked against the source; where we could not verify something — the
+per-subtype column assignment in the Fredholm table, and the skewed Process C
+coefficients, which we could confirm only in secondary sources — the documentation says
+so explicitly at the point where the value is used.

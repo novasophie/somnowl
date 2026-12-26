@@ -1,0 +1,107 @@
+{
+ "01.wav": {
+  "speed": "0.95",
+  "text": "Meet Somnoul, a desktop owl that knows when caffeine is hiding how tired you really are.",
+  "voice": "af_heart"
+ },
+ "02.wav": {
+  "speed": "0.95",
+  "text": "Overnight, sleep cleared most of yesterday's pressure. From here, every waking hour adds some back.",
+  "voice": "af_heart"
+ },
+ "03.wav": {
+  "speed": "0.95",
+  "text": "This is Process S, homeostatic sleep pressure. It's linked to adenosine, a molecule that builds up in the brain while you're awake.",
+  "voice": "af_heart"
+ },
+ "04.wav": {
+  "speed": "0.95",
+  "text": "You feel less tired now than before the drink, yet your real sleep pressure is still climbing underneath.",
+  "voice": "af_heart"
+ },
+ "05.wav": {
+  "speed": "0.95",
+  "text": "In the model, roughly half that caffeine is still in the body five hours later, masking part of your pressure.",
+  "voice": "af_heart"
+ },
+ "06.wav": {
+  "speed": "0.95",
+  "text": "The drink delayed tonight's sleep gate by almost an hour. Now even that later time has passed.",
+  "voice": "af_heart"
+ },
+ "07.wav": {
+  "speed": "0.95",
+  "text": "Pressure falls much faster in sleep than it builds while awake, so eight hours can balance a sixteen hour day.",
+  "voice": "af_heart"
+ },
+ "08.wav": {
+  "speed": "0.95",
+  "text": "The model only knows what you tell it, so logging has to be quick. Pick a drink, and you're done.",
+  "voice": "af_heart"
+ },
+ "09.wav": {
+  "speed": "0.95",
+  "text": "A wrong entry would skew the curves that follow, so taking it back is just as quick.",
+  "voice": "af_heart"
+ },
+ "10.wav": {
+  "speed": "0.95",
+  "text": "Here you can see why you feel the way you do: true pressure, felt pressure, and the gap caffeine opens between them.",
+  "voice": "af_heart"
+ },
+ "11.wav": {
+  "speed": "0.95",
+  "text": "Single nights are noisy. The whole week puts your caffeine right next to your sleep.",
+  "voice": "af_heart"
+ },
+ "12.wav": {
+  "speed": "0.95",
+  "text": "It's annoying on purpose, but never a trap. Fifteen more minutes unlocks after ten seconds.",
+  "voice": "af_heart"
+ },
+ "13.wav": {
+  "speed": "0.95",
+  "text": "Caffeine half-life ranges from about one and a half to nine and a half hours between people, so you can adjust it.",
+  "voice": "af_heart"
+ },
+ "14.wav": {
+  "speed": "0.95",
+  "text": "There are six moods, each driven by your log and the model, so one glance is enough.",
+  "voice": "af_heart"
+ },
+ "15.wav": {
+  "speed": "0.95",
+  "text": "Blue is the tiredness you feel. Amber is the tiredness caffeine is covering up.",
+  "voice": "af_heart"
+ },
+ "16.wav": {
+  "speed": "0.95",
+  "text": "Everything is explained in plain words, so you don't need a neuroscience background to start.",
+  "voice": "af_heart"
+ },
+ "17.wav": {
+  "speed": "0.95",
+  "text": "Even the tray icon turns amber while caffeine is masking tiredness, so you can tell with the owl hidden.",
+  "voice": "af_heart"
+ },
+ "18.wav": {
+  "speed": "0.95",
+  "text": "Hide it during a game or a presentation, and the model keeps running quietly in the background.",
+  "voice": "af_heart"
+ },
+ "19.wav": {
+  "speed": "0.95",
+  "text": "We fitted our one free parameter, E-max, to the six hour result. More loss closer to bedtime is the model's own prediction.",
+  "voice": "af_heart"
+ },
+ "20.wav": {
+  "speed": "0.95",
+  "text": "Caffeine is blocking adenosine receptors, not clearing pressure. The shaded gap is what you don't feel, until the caffeine is eliminated.",
+  "voice": "af_heart"
+ },
+ "21.wav": {
+  "speed": "0.95",
+  "text": "Only sleep clears the pressure. Somnoul makes sure you can still see it.",
+  "voice": "af_heart"
+ }
+}

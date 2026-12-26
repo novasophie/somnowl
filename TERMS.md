@@ -1,6 +1,6 @@
 # Somnowl - Terms of Use
 
-Last updated: 14 December 2026
+Last updated: 26 December 2026
 
 Please read these terms before you install or use Somnowl. By installing, running or
 copying Somnowl you agree to them. If you do not agree, do not install or use it.
@@ -70,11 +70,11 @@ before you install it.
 
 ## 8. Ownership and licence
 
-Somnowl's own code, artwork and text are the work of the Somnowl author(s). Unless a
-`LICENSE` file in the official repository (https://github.com/novasophie/somnowl) says
-otherwise, all rights are reserved: you may download, install and use Somnowl for
-personal and educational purposes, but these terms do not by themselves give you the
-right to redistribute or sell it.
+Somnowl's own code, artwork and text are released under the **MIT licence** (the `LICENSE`
+file in the official repository, https://github.com/novasophie/somnowl). You may use,
+copy, modify and redistribute it under that licence's terms, which include its copyright
+notice and its disclaimer of warranty. Sections 5 and 6 above apply to your use of the
+official builds.
 
 ## 9. Third-party components
 
