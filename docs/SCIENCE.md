@@ -80,11 +80,43 @@ Rev* 51:83, to check its table, so it is not cited for this number.)
 * Sleep onset uses **felt** pressure (S_felt reaching H), so caffeine delays sleep.
 
 **E_max is fitted to experimental data.** Drake et al. (2013) gave 400 mg
-caffeine 0, 3 or 6 h before habitual bedtime in a blinded crossover study.
-Even at 6 h, objectively measured total sleep fell by more than 1 h. Bisection
-on E_max (`fit_emax.py`) gives **E_max = 0.32**. The model then also predicts
-the study's direction, without being fitted to it: the closer to bedtime, the
-more sleep is lost (90 / 74 / 59 min for 0 / 3 / 6 h; figure 3).
+caffeine 0, 3 or 6 h before habitual bedtime in a double-blind, placebo-controlled
+crossover study (n = 12). Sleep was measured with a sleep diary and, objectively,
+with a validated single-channel-EEG headband. **The study did not perform
+polysomnography** — it says so explicitly. Even at 6 h, objectively measured total
+sleep fell by more than 1 h. Bisection on E_max (`fit_emax.py`) against a
+conservative 60 min target gives **E_max = 0.32**.
+
+**The model gets the timing gradient wrong, and we say so.** This is the most
+important honest finding in the project, so it is stated before any success.
+
+| 400 mg taken | model | Drake, headband (Table 3) | Drake, diary (Table 2) |
+|---|---|---|---|
+| at bedtime | 90 min | 64.8 min | 54 min |
+| 3 h before | 74 min | 68.4 min | 63 min |
+| 6 h before | 59 min | **70.8 min** | 41 min |
+
+The model predicts that a dose closer to bedtime costs more sleep. **Drake measured
+no such gradient**: all three conditions reduced total sleep by 1.1–1.2 h, and the
+paper states that the three caffeine times "did not produce differential sleep
+disruption". The objective point estimates in fact run the other way.
+
+Why the model is wrong here is informative. Somnowl couples the effect to the
+*instantaneous* caffeine concentration at bedtime, so a dose 6 h earlier has
+decayed through more than one half-life and must matter less. Reality appears far
+less time-dependent. Two candidate explanations, neither of which we can settle:
+
+* **Active metabolites.** Paraxanthine, caffeine's main metabolite, is itself an
+  adenosine antagonist with a comparable half-life, and it peaks hours after the
+  dose. Somnowl models only the parent compound, so it clears the effect too fast.
+* **Power.** With n = 12 and standard deviations of 1.1–1.4 h on total sleep time,
+  this study could detect caffeine against placebo but was not powered to resolve
+  differences between the three timings. Absence of a measured gradient is not
+  proof that none exists.
+
+We fit E_max to the 6 h condition with a 60 min target, while the measured point
+estimate there was 70.8 min. The fit is therefore deliberately conservative; see
+section 5c for why we did not raise it.
 
 ## 4. Results (figures in `docs/figures/`)
 
@@ -97,10 +129,15 @@ more sleep is lost (90 / 74 / 59 min for 0 / 3 / 6 h; figure 3).
    the app does it, the same scenario gives 52 min: the gate falls at 23:02
    without the drink and 23:54 with it. The one-minute difference comes from the
    two starting conditions, not from an error in either.)
-3. **Drake 2013 comparison**: model predictions for 400 mg at 0/3/6 h.
+3. **Drake 2013 comparison**: model predictions for 400 mg at 0/3/6 h against
+   what the study actually measured, by both of its instruments. The model's
+   gradient is not in the data (section 3).
 4. **The 3 AM owl**: energy drink at 22:00, bed at 03:00, alarm at 07:00. The
    next day starts with much higher pressure than after a normal night, and
    it takes another full night to recover.
+5. **Sensitivity**: how far the published parameter ranges move an out-of-sample
+   prediction, re-fitting E_max at every setting (section 5b).
+6. **Out-of-sample validation**: Drapeau 2006 and Landolt 1995 (section 5c).
 
 ## 5. Extensions: naps, sleep inertia, tolerance, skewed C, personal schedule
 
@@ -221,6 +258,34 @@ metabolites such as paraxanthine, which Somnowl does not model) carries the effe
 clearance.** For a fast metaboliser the app will overstate the effect of a late
 coffee, and the figure says by how much: 23 min predicted against 11 min.
 
+## 5c. Out-of-sample validation against two further studies
+
+A model fitted to one point and tested on that same point has not been tested. We
+therefore predicted two studies Somnowl was never calibrated to. Both are cited in
+the introduction of Drake et al. 2013, and **the values below are as Drake reports
+them; we were not able to obtain the primary papers**, so treat them as indicative.
+
+![external validation](figures/6_external_validation.png)
+
+| study | dose | reported | Somnowl predicts |
+|---|---|---|---|
+| Drapeau et al. 2006 | 100 mg 3 h + 100 mg 1 h before bed | 25–30 min less sleep | **55 min** |
+| Landolt et al. 1995 | 200 mg in the morning, 16 h before bed | "minimal effects" | **13 min** |
+
+The model overpredicts both, in the same direction, by roughly a factor of two for
+Drapeau. Combined with the missing timing gradient in section 3, the pattern is
+consistent rather than random: **Somnowl overstates how much caffeine costs you.**
+Its minutes are best read as an upper bound.
+
+**Why we did not re-fit E_max upward.** The measured 6 h reduction is 70.8 min, not
+the 60 min we calibrate to. Re-fitting to 70.8 gives E_max = 0.379 and raises the
+everyday prediction from 23 to 27 min and the Drapeau prediction from 55 to 66 min.
+Since the model already overpredicts every out-of-sample case, fitting it to the
+larger target would make it worse where it can be checked, in exchange for accuracy
+at the single point it is anchored to. We keep the conservative 60 min target and
+state the measured value here. That is a judgement call, and this paragraph exists
+so a reader can disagree with it.
+
 ## 6. Limitations (honest list)
 
 * Process S is an abstract quantity (0–1), not a measured adenosine concentration.
@@ -230,9 +295,15 @@ coffee, and the figure says by how much: 23 min predicted against 11 min.
   competition is ignored.
 * E_max is fitted to one study (n = 12) of light-to-moderate caffeine users, and
   it is not separately identifiable from K_i (section 5b).
+* **The predicted dependence on *when* you drink is not supported by the data**
+  Somnowl is calibrated to (section 3). The direction is plausible; the size is not
+  validated.
+* **The model overpredicts both out-of-sample studies we could check** (section 5c).
+  Read its minutes as an upper bound.
 * The calibration cannot be met at the fast end of the caffeine half-life range
   (section 5b), so the model overstates late-coffee effects for fast metabolisers.
-* Caffeine's active metabolites, above all paraxanthine, are not modelled.
+* Caffeine's active metabolites, above all paraxanthine, are not modelled. This is
+  our leading candidate for the two failures above, and the most promising fix.
 * The circadian process is a pure sinusoid by default (an optional skewed form
   exists, coefficients from secondary sources). Light exposure and phase
   shifts aren't modelled.
@@ -258,6 +329,8 @@ coffee, and the figure says by how much: 23 min predicted against 11 min.
 * Fredholm BB, IJzerman AP, Jacobson KA, Linden J, Müller CE (2011). International Union of Basic and Clinical Pharmacology. LXXXI. Nomenclature and classification of adenosine receptors: an update. *Pharmacol Rev* 63(1):1–34. https://pmc.ncbi.nlm.nih.gov/articles/PMC3061413/
 * Achermann P, Werth E, Dijk DJ, Borbély AA (1995). Time course of sleep inertia after nighttime and daytime sleep episodes. *Arch Ital Biol* 134(1):109–119.
 * Jewett ME, Wyatt JK, Ritz-De Cecco A, Khalsa SB, Dijk DJ, Czeisler CA (1999). Time course of sleep inertia dissipation in human performance and alertness. *J Sleep Res* 8(1):1–8. https://pubmed.ncbi.nlm.nih.gov/10188130/
+* Drapeau C, Hamel-Hébert I, Robillard R, Selmaoui B, Filipini D, Carrier J (2006). Challenging sleep in aging: the effects of 200 mg of caffeine during the evening in young and middle-aged moderate caffeine consumers. *J Sleep Res* 15(2):133–141. (values as reported in Drake et al. 2013; primary paper not obtained)
+* Landolt HP, Werth E, Borbély AA, Dijk DJ (1995). Caffeine intake (200 mg) in the morning affects human sleep and EEG power spectra at night. *Brain Res* 675:67–74. (values as reported in Drake et al. 2013; primary paper not obtained)
 * Bonnet MH, Arand DL (1992). Caffeine use as a model of acute and chronic insomnia. *Sleep* 15(6).
 * Weibel J et al. (2021). The impact of daily caffeine intake on nighttime sleep in young adult men. *Sci Rep* 11. https://doi.org/10.1038/s41598-021-84088-x
 * Skewed Process C coefficients as reported in: Personalized alertness prediction using video-based ocular and facial features (2025). *Sleep* 48(11):zsaf149. https://academic.oup.com/sleep/article/48/11/zsaf149/8155575 (secondary source; not checked against the original)

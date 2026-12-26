@@ -342,14 +342,16 @@ def poster() -> Image.Image:
     # result 2 with calibration
     y0, y1 = y1 + G, H - 60
     split = 736
-    panel(d, (M, y0, split, y1), "Result 2: later dose, less sleep")
+    panel(d, (M, y0, split, y1), "Result 2: where the model is wrong")
     fw = split - M - 8
     fig = figure("3_drake_2013_comparison.png", fw)
     fh = fig.height
     im.paste(fig, (M + 4, y0 + 64))
-    y = para(d, M + 26, y0 + 64 + fh + 8, split - M - 52, "<b>Calibration.</b> One parameter is fitted to data: "
-             "<amber>E<sub>max</sub> = 0.32</amber>, from the 6 h dose of Drake et al. [8]. The 90 / 74 / 59 min "
-             "gradient was <b>not</b> fitted; only the 6 h point was.", 22, lead=1.3)
+    y = para(d, M + 26, y0 + 64 + fh + 8, split - M - 52, "<b>One parameter is fitted:</b> "
+             "<amber>E<sub>max</sub> = 0.32</amber>, from the 6 h dose of Drake et al. [8]. The gradient was "
+             "<b>not</b> fitted, and <b>the data do not show it</b>: all three times cost 1.1–1.2 h, and the "
+             "paper reports no differential effect. We tie the effect to the caffeine level at bedtime; "
+             "paraxanthine, which we do not model, plausibly carries it further.", 21, lead=1.24)
     fits(y, y1 - 8, "result 2")
 
     # limitations + references

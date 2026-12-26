@@ -11,14 +11,16 @@ from somnowl.model.simulate import next_crossing
 from somnowl.model.sleep import steady_state
 
 
-def sleep_loss_minutes(person: Person, dose: Dose | None) -> float:
+def sleep_loss_minutes(person: Person, dose: Dose | list[Dose] | None) -> float:
+    """Minutes of sleep lost to `dose`, which may be one dose or several."""
+    taken = [] if dose is None else ([dose] if isinstance(dose, Dose) else list(dose))
     s_wake, _ = steady_state(16, 8, person.sleep)
     def tst(doses):
         st = simulate(person, 7, 7 + 40, s0=s_wake, doses=doses, dt=1 / 60)
         on = next_crossing(st, awake=False)
         off = next_crossing([x for x in st if x.t >= on.t], awake=True)
         return off.t - on.t
-    return (tst([]) - tst([dose] if dose else [])) * 60
+    return (tst([]) - tst(taken)) * 60
 
 
 def fit(target=60.0) -> float:

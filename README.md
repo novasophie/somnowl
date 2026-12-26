@@ -29,12 +29,17 @@ currently hiding from you.
 
 ## Download
 
-**[⬇ Get the latest release for Windows](https://github.com/novasophie/somnowl/releases/latest)** (Windows 10/11, 64-bit, no Python needed)
+**[⬇ Get the latest release](https://github.com/novasophie/somnowl/releases/latest)** — Windows, macOS and Linux, no Python needed
 
-| File | What it is |
-|---|---|
-| `SomnowlSetup-<version>.exe` | **Installer (recommended).** Installs just for you, no admin rights. Adds a Start-menu shortcut, and optionally a desktop shortcut and "Start Somnowl when I sign in". |
-| `Somnowl.exe` | **Portable.** One file, nothing installed: put it anywhere and double-click it. |
+| File | Platform | What it is |
+|---|---|---|
+| `SomnowlSetup-<version>.exe` | Windows | **Installer (recommended).** Installs just for you, no admin rights. Adds a Start-menu shortcut, and optionally a desktop shortcut and "Start Somnowl when I sign in". |
+| `Somnowl.exe` | Windows | **Portable.** One file, nothing installed: put it anywhere and double-click it. |
+| `Somnowl-macOS.zip` | macOS | Portable. Unzip and open. Unsigned, so the first time use **right-click → Open**. |
+| `Somnowl-Linux` | Linux | Portable. `chmod +x Somnowl-Linux && ./Somnowl-Linux`. |
+
+The macOS and Linux builds are the same owl and the same model. Only "Start with
+Windows" and the system tray are Windows-only; everything else works.
 
 **Windows SmartScreen warning.** Somnowl isn't code-signed (that costs money a student
 project doesn't have), so the first time you run it Windows may say *"Windows protected
@@ -85,9 +90,17 @@ Somnowl models this with three pieces:
 
 The one free parameter, caffeine's maximum effect (E_max = 0.32), is **fitted to a
 real experiment**. Drake et al. (2013) gave 400 mg of caffeine 0, 3 or 6 hours before
-bedtime and measured sleep with polysomnography. Without being fitted to it, the model
-also reproduces the study's direction: the closer to bedtime, the more sleep is lost
-(90 / 74 / 59 min).
+bedtime and measured sleep with a sleep diary and a validated EEG headband (the study
+did not use polysomnography). Even 6 hours before bed, objectively measured sleep fell
+by more than an hour.
+
+**Where the model is wrong, and we show it.** Somnowl predicts that a dose closer to
+bedtime costs more sleep (90 / 74 / 59 min for 0 / 3 / 6 h). Drake measured no such
+gradient — all three timings cost 1.1-1.2 h, and the paper says the three times "did
+not produce differential sleep disruption". Our model couples the effect to the caffeine
+concentration at bedtime; reality is far less time-dependent, plausibly because
+caffeine's active metabolite paraxanthine, which we do not model, carries the effect
+further. [`docs/SCIENCE.md`](docs/SCIENCE.md) sets this out in full.
 
 Every parameter is a population average, so we also swept each across its published
 inter-individual range and re-fitted the model from scratch at every setting. The
@@ -134,7 +147,8 @@ pytest
 ```
 
 "Start with Windows" and the system tray work on Windows. On other systems the owl itself
-runs, and that option does nothing.
+runs, and that option does nothing. Every release is built and tested on all three
+platforms by GitHub Actions.
 
 ---
 
@@ -224,8 +238,10 @@ print(r.message)   # what the owl says
 | 3 h before | 74 min |
 | 6 h before | 59 min |
 
-Even a coffee 6 hours before bed still costs about an hour. That matches Drake's
-finding that 400 mg at 6 h cut objectively measured sleep by more than an hour.
+Even a coffee 6 hours before bed still costs about an hour, which matches Drake's
+finding that 400 mg at 6 h cut objectively measured sleep by more than an hour
+(70.8 min). The *shape* across the three timings does not match: Drake measured
+64.8 / 68.4 / 70.8 min, no gradient at all. The figure shows both.
 
 ![Drake 2013 comparison](docs/figures/3_drake_2013_comparison.png)
 

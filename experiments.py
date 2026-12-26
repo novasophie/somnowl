@@ -51,19 +51,54 @@ def fig2_club_mate():
     fig.tight_layout(); fig.savefig(OUT / "2_club_mate_hidden_pressure.png", dpi=150); plt.close(fig)
 
 
+# Drake et al. 2013, total sleep time in hours (mean), from the paper's own tables.
+# Table 3 is the objective measure: a validated single-channel-EEG headband, NOT
+# polysomnography, which the study did not perform. Table 2 is the sleep diary.
+DRAKE_OBJECTIVE = {"placebo": 7.68, 0: 6.60, 3: 6.54, 6: 6.50}   # Table 3
+DRAKE_DIARY = {"placebo": 7.82, 0: 6.92, 3: 6.77, 6: 7.13}       # Table 2
+
+
+def drake_measured(table):
+    """Measured reduction in total sleep time (min) for each administration time."""
+    return [(table["placebo"] - table[h]) * 60 for h in (0, 3, 6)]
+
+
 def fig3_drake():
+    """Model against what Drake et al. actually measured, at all three times.
+
+    The model is calibrated to a single conservative point (60 min at 6 h) and
+    predicts a strong gradient. The study measured no gradient at all.
+    """
     hrs = [0, 3, 6]
     model = [sleep_loss_minutes(P, Dose(23 - h, 400)) for h in hrs]
-    fig, ax = plt.subplots(figsize=(6, 4))
-    ax.bar([f"{h} h" for h in hrs], model, color="#5b4fa3", label="Somnowl model")
-    ax.scatter(["6 h"], [60], color="#e0a020", zorder=3, s=60,
-               label="Drake et al. 2013: >1 h (calibration point)")
+    obj, diary = drake_measured(DRAKE_OBJECTIVE), drake_measured(DRAKE_DIARY)
+    x = range(len(hrs))
+    fig, ax = plt.subplots(figsize=(7.4, 4.4))
+    ax.bar(x, model, width=.55, color="#5b4fa3", label="Somnowl model", zorder=2)
+    ax.plot(x, obj, "o-", color="#e0a020", ms=9, lw=2, zorder=4,
+            label="Drake 2013, measured (headband EEG)")
+    ax.plot(x, diary, "s--", color="#b9b2d9", ms=7, lw=1.5, zorder=3,
+            label="Drake 2013, measured (sleep diary)")
+    ax.scatter([2], [60], marker="*", s=260, color="#2c2550", zorder=5,
+               label="our calibration target (60 min)")
+    for i, (m, o) in enumerate(zip(model, obj)):
+        ax.annotate(f"{m:.0f}", (i, 3), ha="center", va="bottom", fontsize=9,
+                    color="white", weight="bold", zorder=6)        # inside the bar
+        ax.annotate(f"{o:.0f}", (i, o), textcoords="offset points", xytext=(0, 13),
+                    ha="center", fontsize=8.5, color="#b07c10", weight="bold", zorder=6)
+    ax.set_xticks(list(x), [f"{h} h" for h in hrs])
     ax.set_xlabel("400 mg caffeine taken … before bedtime")
     ax.set_ylabel("total sleep lost (min)")
-    ax.legend(frameon=False, fontsize=8)
+    ax.set_ylim(0, 118)
+    ax.legend(frameon=False, fontsize=8, loc="upper right")
+    ax.set_title("The model predicts a timing gradient. The study measured none.", fontsize=10)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
-    fig.tight_layout(); fig.savefig(OUT / "3_drake_2013_comparison.png", dpi=150); plt.close(fig)
+    fig.text(.01, .015, "Drake et al. reported no significant difference between the three "
+             "caffeine times (n = 12). Only the 6 h point was used to fit the model.",
+             fontsize=7.5, color="#555")
+    fig.tight_layout(rect=(0, .045, 1, 1))
+    fig.savefig(OUT / "3_drake_2013_comparison.png", dpi=150); plt.close(fig)
 
 
 def fig4_3am_school_night():
@@ -194,7 +229,49 @@ def fig5_sensitivity():
     fig.tight_layout(); fig.savefig(OUT / "5_sensitivity.png", dpi=150); plt.close(fig)
 
 
+# --- figure 6: out-of-sample check against two studies we did not calibrate to -------
+#
+# IMPORTANT: both measured values are quoted as reported *by Drake et al. 2013* in its
+# introduction (refs 28 and 29). We did not obtain the primary papers, and the figure
+# and the docs say so. Treat them as indicative, not as verified primary data.
+
+EXTERNAL = [
+    ("Drapeau 2006\n100 mg at 3 h + 100 mg at 1 h before bed",
+     [Dose(20, 100), Dose(22, 100)], (25, 30), "reduced total sleep time by 25-30 min"),
+    ("Landolt 1995\n200 mg in the morning, 16 h before bed",
+     [Dose(7, 200)], (0, 10), "minimal effects on standard sleep parameters"),  # band is our reading of "minimal"
+]
+
+
+def fig6_external():
+    """Predict two studies the model was never fitted to, and show the disagreement."""
+    fig, ax = plt.subplots(figsize=(9, 3.6))
+    for i, (label, doses, (lo, hi), _) in enumerate(EXTERNAL):
+        pred = sleep_loss_minutes(P, doses)
+        ax.barh(i, hi - lo, left=lo, height=.42, color="#e0a020", alpha=.55, zorder=2,
+                label="reported by the study" if i == 0 else None)
+        ax.plot(pred, i, "D", ms=11, color="#5b4fa3", zorder=4,
+                label="Somnowl model" if i == 0 else None)
+        ax.annotate(f"{pred:.0f} min", (pred, i), textcoords="offset points", xytext=(0, 14),
+                    ha="center", fontsize=9, color="#5b4fa3", weight="bold")
+        ax.annotate(f"{lo}-{hi} min" if lo else "\u201cminimal\u201d, not quantified",
+                    ((lo + hi) / 2, i), textcoords="offset points", xytext=(0, -20),
+                    ha="center", fontsize=8.5, color="#8a6410")
+    ax.set_yticks(range(len(EXTERNAL)), [l for l, *_ in EXTERNAL], fontsize=8.5)
+    ax.invert_yaxis()
+    ax.set_xlim(-2, 70)
+    ax.set_xlabel("total sleep lost (min)")
+    ax.set_title("Out-of-sample: the model overpredicts both studies", fontsize=10)
+    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    fig.text(.01, .02, "Measured values as reported in the introduction of Drake et al. 2013 "
+             "(refs 28, 29); the primary papers were not obtained.", fontsize=7.5, color="#555")
+    fig.tight_layout(rect=(0, .07, 1, 1))
+    fig.savefig(OUT / "6_external_validation.png", dpi=150); plt.close(fig)
+
+
 if __name__ == "__main__":
-    for f in (fig1_baseline, fig2_club_mate, fig3_drake, fig4_3am_school_night, fig5_sensitivity):
+    for f in (fig1_baseline, fig2_club_mate, fig3_drake, fig4_3am_school_night, fig5_sensitivity, fig6_external):
         f()
         print("wrote", f.__name__)
